@@ -38,3 +38,14 @@ app.mount('/static',StaticFiles(directory=static_dir),name='static')
 @app.get('/',include_in_schema=False)
 def playground():
     return FileResponse(static_dir/'index.html')
+
+@app.middleware('http')
+async def security_headers(request, call_next):
+    response=await call_next(request)
+    response.headers['X-Content-Type-Options']='nosniff'
+    response.headers['X-Frame-Options']='DENY'
+    response.headers['Referrer-Policy']='no-referrer'
+    response.headers['Cache-Control']='no-store'
+    if request.url.path=='/' or request.url.path.startswith('/static/'):
+        response.headers['Content-Security-Policy']="default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+    return response
