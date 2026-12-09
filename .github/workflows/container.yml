@@ -1,0 +1,15 @@
+name: Container smoke test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t proofgap:test .
+      - run: docker run -d --name proofgap -p 127.0.0.1:8000:8000 proofgap:test
+      - run: curl --fail --retry 15 --retry-connrefused --retry-delay 2 http://127.0.0.1:8000/health
+      - if: always()
+        run: docker logs proofgap || true
