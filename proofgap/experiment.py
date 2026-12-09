@@ -6,7 +6,7 @@ from proofgap.adaptive import Probe, adaptive_verify
 from proofgap.engine import Observation, Decision, assess
 from proofgap.planner import Run
 
-def trial(seed, dependency=True, signal='aligned', missing=.2, budget=5, include_caav=False):
+def trial(seed, dependency=True, signal='aligned', missing=.2, budget=5, include_caav=False, include_partial=False):
     rng=Random(seed)
     conditions=tuple('abcdef')
     worlds=[]
@@ -51,6 +51,8 @@ def trial(seed, dependency=True, signal='aligned', missing=.2, budget=5, include
     runs['exhaustive-order']=baseline('exhaustive')
     if include_caav:
         runs['caav']=adaptive_verify(list(conditions),probes,prior,budget,observe,policy='caav')
+    if include_partial:
+        runs['partial']=adaptive_verify(list(conditions),probes,prior,budget,observe,policy='partial',missing=missing)
     if missing==0:
         from proofgap.oracle import optimal
         evidence=[]; spent=0; remaining=list(probes); attempted=[]
