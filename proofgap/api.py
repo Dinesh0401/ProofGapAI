@@ -28,3 +28,13 @@ def simulate(request: Simulation):
         raise HTTPException(422,'Invalid condition mapping')
     result=assess(request.conditions,[Observation(e.condition,e.satisfied,'simulation',True) for e in request.evidence])
     return {'mode':'simulation-only','real_world_verified':False,'assessment':result}
+
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+static_dir=Path(__file__).resolve().parent/'static'
+app.mount('/static',StaticFiles(directory=static_dir),name='static')
+
+@app.get('/',include_in_schema=False)
+def playground():
+    return FileResponse(static_dir/'index.html')
