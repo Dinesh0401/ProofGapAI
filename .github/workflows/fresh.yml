@@ -1,0 +1,22 @@
+name: Fresh partial-observation benchmark
+on: [workflow_dispatch, push]
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          mkdir -p results
+          python -m proofgap.fresh > results/raw.csv
+          test "$(wc -l < results/raw.csv)" -eq 27601
+          python -m proofgap.analysis results/raw.csv > results/summary.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fresh-partial-benchmark
+          path: results/
