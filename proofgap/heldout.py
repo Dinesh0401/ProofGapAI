@@ -2,25 +2,9 @@
 import csv
 import sys
 from proofgap import experiment
-from proofgap.adaptive import adaptive_verify
 
 def trial(seed, dependency, signal, missing, budget):
-    # Capture the same scenario inputs from the existing DA-CAV invocation.
-    original=experiment.adaptive_verify
-    captured=[]
-    def wrapped(*args,**kwargs):
-        if len(args)>5 and args[5]==.5 and not kwargs:
-            captured.append(args[:5])
-        return original(*args,**kwargs)
-    experiment.adaptive_verify=wrapped
-    try:
-        rows=experiment.trial(seed,dependency,signal,missing,budget)
-    finally:
-        experiment.adaptive_verify=original
-    if len(captured)!=1:
-        raise RuntimeError('Expected one DA-CAV scenario')
-    run=adaptive_verify(*captured[0],policy='caav')
-    rows.append(dict(seed=seed,policy='caav',false_claim=rows[0]['false_claim'],decision=run.assessment.decision.value,cost=run.spent))
+    rows=experiment.trial(seed,dependency,signal,missing,budget,include_caav=True)
     return [dict(row,dependency=dependency,signal=signal,missing=missing,budget=budget) for row in rows]
 
 def main():
