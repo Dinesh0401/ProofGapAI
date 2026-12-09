@@ -46,4 +46,4 @@ if __name__=='__main__':
     import sys,json
     with open(sys.argv[1],newline='') as f:
         rows=list(csv.DictReader(f))
-    print(json.dumps({'summary':summarize(rows),'paired_comparisons':comparisons(rows), 'caav_comparisons':comparisons(rows,'caav') if any(r['policy']=='caav' for r in rows) else []},indent=2))
+    print(json.dumps({'summary':summarize(rows),'paired_comparisons':comparisons(rows), 'partial_comparisons':comparisons(rows,'partial') if any(r['policy']=='partial' for r in rows) else [], 'caav_comparisons':comparisons(rows,'caav') if any(r['policy']=='caav' for r in rows) else []},indent=2))
