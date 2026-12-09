@@ -1,0 +1,32 @@
+"""Analyze paired benchmark CSV without external dependencies."""
+import csv
+from collections import defaultdict
+from random import Random
+from statistics import mean
+
+def summarize(rows):
+    groups=defaultdict(list)
+    for r in rows:
+        groups[(r['dependency'],r['signal'],r['missing'],r['policy'])].append(r)
+    out=[]
+    for key,rs in sorted(groups.items()):
+        false=[r for r in rs if str(r['false_claim']).lower()=='true']
+        out.append(dict(zip(('dependency','signal','missing','policy'),key),n=len(rs),
+            false_verification=sum(r['decision']=='VERIFIED' for r in false)/len(false) if false else None,
+            recall=sum(r['decision']=='DISPROVED' for r in false)/len(false) if false else None,
+            coverage=mean(r['decision']!='UNKNOWN' for r in rs),
+            mean_cost=mean(float(r['cost']) for r in rs)))
+    return out
+
+def paired_interval(differences, seed=2026, repetitions=2000):
+    if not differences or repetitions<100:
+        raise ValueError('Insufficient bootstrap inputs')
+    rng=Random(seed)
+    draws=sorted(mean(rng.choices(differences,k=len(differences))) for _ in range(repetitions))
+    return mean(differences),draws[int(.025*repetitions)],draws[int(.975*repetitions)]
+
+if __name__=='__main__':
+    import sys,json
+    with open(sys.argv[1],newline='') as f:
+        rows=list(csv.DictReader(f))
+    print(json.dumps(summarize(rows),indent=2))
