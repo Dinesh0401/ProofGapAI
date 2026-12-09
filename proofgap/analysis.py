@@ -37,6 +37,8 @@ def comparisons(rows):
             if name=='da-cav': continue
             diffs[(key[:4],name,'coverage')].append(int(a['decision']!='UNKNOWN')-int(b['decision']!='UNKNOWN'))
             diffs[(key[:4],name,'cost')].append(float(a['cost'])-float(b['cost']))
+            if name=='exact-model':
+                diffs[(key[:4],name,'objective_difference')].append(float(a['cost'])-float(b['cost'])+10*(int(a['decision']=='UNKNOWN')-int(b['decision']=='UNKNOWN')))
             if str(a['false_claim']).lower()=='true':
                 diffs[(key[:4],name,'recall')].append(int(a['decision']=='DISPROVED')-int(b['decision']=='DISPROVED'))
     return [dict(configuration=k[0],baseline=k[1],metric=k[2],n=len(v),estimate_ci=paired_interval(v)) for k,v in sorted(diffs.items())]
