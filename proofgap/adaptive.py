@@ -1,0 +1,60 @@
+"""Finite-world DA-CAV prototype with conservative prior-mismatch fallback."""
+from dataclasses import dataclass
+from typing import Callable
+from math import isfinite
+from proofgap.belief import World, normalize, update, statistics
+from proofgap.engine import Observation, Decision, assess
+from proofgap.planner import Run
+
+@dataclass(frozen=True)
+class Probe:
+    id: str
+    conditions: tuple[str, ...]
+    cost: int
+    authorized: bool = False
+
+def adaptive_verify(conditions: list[str], probes: list[Probe], worlds: tuple[World,...],
+                    budget: int, observe: Callable[[Probe], list[Observation]], lam: float=.5) -> Run:
+    result = assess(conditions, [])
+    if type(budget) is not int or budget < 0 or not isfinite(lam) or not 0 <= lam <= 1:
+        raise ValueError('Invalid budget or lambda')
+    if len({p.id for p in probes}) != len(probes):
+        raise ValueError('Duplicate probe')
+    for p in probes:
+        if not p.id.strip() or not p.conditions or len(set(p.conditions)) != len(p.conditions) or not set(p.conditions) <= set(conditions) or type(p.cost) is not int or p.cost <= 0:
+            raise ValueError('Invalid probe')
+    if any(not w.failed <= set(conditions) for w in worlds):
+        raise ValueError('Unknown world condition')
+    belief = normalize(worlds)
+    evidence = []
+    attempted = []
+    spent = 0
+    remaining = list(probes)
+    while result.decision == Decision.UNKNOWN:
+        eligible = [p for p in remaining if p.authorized and p.cost <= budget-spent and set(p.conditions).intersection(result.unresolved)]
+        if not eligible:
+            break
+        def score(p):
+            if not belief:
+                return len(set(p.conditions).intersection(result.unresolved))/p.cost
+            ce, ig = statistics(belief, p.conditions)
+            return (lam*ce+(1-lam)*ig)/p.cost
+        p = min(eligible, key=lambda p: (-score(p), p.cost, p.id))
+        remaining.remove(p)
+        spent += p.cost
+        attempted.append(p.id)
+        try:
+            batch = list(observe(p))
+            if any(not isinstance(o, Observation) or o.condition not in p.conditions for o in batch):
+                raise ValueError('Invalid observation batch')
+        except Exception:
+            batch = []
+        evidence.extend(batch)
+        result = assess(conditions, evidence)
+        # Recompute from original prior so conflicting observations are not silently retained.
+        known = {c: True for c in result.supported} | {c: False for c in result.contradicted}
+        try:
+            belief = update(worlds, known)
+        except ValueError:
+            belief = ()
+    return Run(result, spent, tuple(attempted), tuple(evidence))
