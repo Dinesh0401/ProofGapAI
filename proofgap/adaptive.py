@@ -7,6 +7,7 @@ from proofgap.engine import Observation, Decision, assess
 from proofgap.planner import Run
 from proofgap.certificate import certificate_score
 from proofgap.scoring import score as planning_score
+from proofgap.partial_score import partial_score
 
 @dataclass(frozen=True)
 class Probe:
@@ -16,9 +17,9 @@ class Probe:
     authorized: bool = False
 
 def adaptive_verify(conditions: list[str], probes: list[Probe], worlds: tuple[World,...],
-                    budget: int, observe: Callable[[Probe], list[Observation]], lam: float=.5, policy: str='da-cav', availability: dict[str,float]|None=None, weights: tuple[float,float,float]=(.4,.4,.2)) -> Run:
+                    budget: int, observe: Callable[[Probe], list[Observation]], lam: float=.5, policy: str='da-cav', availability: dict[str,float]|None=None, weights: tuple[float,float,float]=(.4,.4,.2), missing: float=0.) -> Run:
     availability = availability or {}
-    if policy not in ('da-cav','separation','caav') or any(not 0<=v<=1 for v in availability.values()):
+    if policy not in ('da-cav','separation','caav','partial') or not 0<=missing<=1 or any(not 0<=v<=1 for v in availability.values()):
         raise ValueError('Invalid policy or availability')
     result = assess(conditions, [])
     if type(budget) is not int or budget < 0 or not isfinite(lam) or not 0 <= lam <= 1:
@@ -42,6 +43,8 @@ def adaptive_verify(conditions: list[str], probes: list[Probe], worlds: tuple[Wo
         def score(p):
             if not belief:
                 return availability.get(p.id,1.)*len(set(p.conditions).intersection(result.unresolved))/p.cost
+            if policy=='partial':
+                return partial_score(belief,tuple(c for c in p.conditions if c in result.unresolved),missing,p.cost,lam)
             if policy=='caav':
                 return certificate_score(belief,p.conditions,result.unresolved,p.cost,availability.get(p.id,1.),weights)
             return planning_score(belief,p.conditions,p.cost,availability.get(p.id,1.),lam,policy)
