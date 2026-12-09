@@ -2,7 +2,7 @@ from proofgap.experiment import trial
 
 def test_paired_reproducibility():
     assert trial(42)==trial(42)
-    assert len(trial(42))==5
+    assert len(trial(42))==7
     assert len({r['false_claim'] for r in trial(42)})==1
 
 def test_budget_and_safety():
