@@ -7,13 +7,14 @@ from statistics import mean
 def summarize(rows):
     groups=defaultdict(list)
     for r in rows:
-        groups[(r['dependency'],r['signal'],r['missing'],r['policy'])].append(r)
+        groups[(r['dependency'],r['signal'],r['missing'],r['budget'],r['policy'])].append(r)
     out=[]
     for key,rs in sorted(groups.items()):
         false=[r for r in rs if str(r['false_claim']).lower()=='true']
-        out.append(dict(zip(('dependency','signal','missing','policy'),key),n=len(rs),
+        out.append(dict(zip(('dependency','signal','missing','budget','policy'),key),n=len(rs),
             false_verification=sum(r['decision']=='VERIFIED' for r in false)/len(false) if false else None,
             recall=sum(r['decision']=='DISPROVED' for r in false)/len(false) if false else None,
+            verified=sum(r['decision']=='VERIFIED' for r in rs),
             coverage=mean(r['decision']!='UNKNOWN' for r in rs),
             mean_cost=mean(float(r['cost']) for r in rs)))
     return out
