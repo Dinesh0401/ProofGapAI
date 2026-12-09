@@ -28,6 +28,8 @@ def trial(seed, dependency=True, signal='aligned', missing=.2, budget=5):
         order=list(probes)
         if mode=='random':
             Random(seed+100000).shuffle(order)
+        elif mode=='exhaustive':
+            order.sort(key=lambda p:(-len(p.conditions),p.id))
         elif mode=='cheapest':
             order.sort(key=lambda p:(p.cost,p.id))
         elif mode=='static-risk':
@@ -45,13 +47,33 @@ def trial(seed, dependency=True, signal='aligned', missing=.2, budget=5):
     runs['da-cav']=adaptive_verify(list(conditions),probes,prior,budget,observe,.5)
     runs['cera-inspired']=adaptive_verify(list(conditions),probes,prior,budget,observe,policy='separation')
     runs['counterexample-only']=adaptive_verify(list(conditions),probes,prior,budget,observe,1.)
+    runs['accessibility-aware']=adaptive_verify(list(conditions),probes,prior,budget,observe,availability={p.id:(1-missing)**len(p.conditions) for p in probes})
+    runs['exhaustive-order']=baseline('exhaustive')
+    if missing==0:
+        from proofgap.oracle import optimal
+        evidence=[]; spent=0; remaining=list(probes); attempted=[]
+        from proofgap.belief import update
+        while True:
+            result=assess(list(conditions),evidence)
+            if result.decision!=Decision.UNKNOWN: break
+            known={c:True for c in result.supported}
+            posterior=update(prior,known)
+            # Already verified conditions have zero-cost conceptual coverage;
+            # reduce the oracle instance to unresolved conditions.
+            unresolved=tuple(result.unresolved)
+            reduced=tuple(Probe(p.id,tuple(c for c in p.conditions if c in unresolved),p.cost,p.authorized) for p in remaining if set(p.conditions).intersection(unresolved))
+            _,choice=optimal(unresolved,posterior,reduced,budget-spent,10.)
+            if choice is None: break
+            p=next(p for p in remaining if p.id==choice)
+            remaining.remove(p); spent+=p.cost; attempted.append(p.id); evidence.extend(observe(p))
+        runs['exact-model']=Run(result,spent,tuple(attempted),tuple(evidence))
     return [{'seed':seed,'policy':m,'false_claim':bool(truth),'decision':r.assessment.decision.value,'cost':r.spent} for m,r in runs.items()]
 
 def next_weight(w, worlds, conditions):
     return next(v.weight for v in worlds if v.failed==frozenset(conditions)-w.failed)
 
 def benchmark(seeds=100):
-    return [dict(row,dependency=d,signal=s,missing=m) for d in (False,True) for s in ('aligned','random','inverted') for m in (0.,.3) for seed in range(seeds) for row in trial(seed,d,s,m)]
+    return [dict(row,dependency=d,signal=s,missing=m,budget=budget) for d in (False,True) for s in ('aligned','random','inverted') for m in (0.,.3) for budget in (5,6,9,12) for seed in range(seeds) for row in trial(seed,d,s,m,budget)]
 
 if __name__=='__main__':
     import csv,sys
