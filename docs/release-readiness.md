@@ -1,0 +1,3 @@
+# Research prototype release readiness
+Run python -m pytest -q after installing pytest, networkx and requirements-api.txt. Run python -m proofgap.fresh for the fresh synthetic benchmark. Run python -m proofgap.profile for profiling. Docker and Chromium workflows provide smoke checks; dependency audit must remain enabled.
+Scope: simulation playground and controlled local evidence fixtures. Do not label this a production assurance service. Release candidate only: actual Ollama evaluation, hosting authorization, final CI on release revision and full literature review remain outstanding. See fresh-results.md and research-conclusions.md. No superiority or novelty claim.
