@@ -26,8 +26,23 @@ def paired_interval(differences, seed=2026, repetitions=2000):
     draws=sorted(mean(rng.choices(differences,k=len(differences))) for _ in range(repetitions))
     return mean(differences),draws[int(.025*repetitions)],draws[int(.975*repetitions)]
 
+def comparisons(rows):
+    groups=defaultdict(dict)
+    for r in rows:
+        groups[(r['dependency'],r['signal'],r['missing'],r['budget'],r['seed'])][r['policy']]=r
+    diffs=defaultdict(list)
+    for key, policies in groups.items():
+        a=policies['da-cav']
+        for name,b in policies.items():
+            if name=='da-cav': continue
+            diffs[(key[:4],name,'coverage')].append(int(a['decision']!='UNKNOWN')-int(b['decision']!='UNKNOWN'))
+            diffs[(key[:4],name,'cost')].append(float(a['cost'])-float(b['cost']))
+            if str(a['false_claim']).lower()=='true':
+                diffs[(key[:4],name,'recall')].append(int(a['decision']=='DISPROVED')-int(b['decision']=='DISPROVED'))
+    return [dict(configuration=k[0],baseline=k[1],metric=k[2],n=len(v),estimate_ci=paired_interval(v)) for k,v in sorted(diffs.items())]
+
 if __name__=='__main__':
     import sys,json
     with open(sys.argv[1],newline='') as f:
         rows=list(csv.DictReader(f))
-    print(json.dumps(summarize(rows),indent=2))
+    print(json.dumps({'summary':summarize(rows),'paired_comparisons':comparisons(rows)},indent=2))
