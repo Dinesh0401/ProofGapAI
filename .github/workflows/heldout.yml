@@ -1,0 +1,26 @@
+name: Held-out CAAV benchmark
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'proofgap/**'
+      - '.github/workflows/heldout.yml'
+permissions:
+  contents: read
+jobs:
+  heldout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: mkdir -p results
+      - run: python -m proofgap.heldout > results/raw.csv
+      - run: test "$(wc -l < results/raw.csv)" -eq 25201
+      - run: python -m proofgap.analysis results/raw.csv > results/summary.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: heldout-caav
+          path: results/
