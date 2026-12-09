@@ -43,6 +43,8 @@ def trial(seed, dependency=True, signal='aligned', missing=.2, budget=5):
     runs={m:baseline(m) for m in ('random','cheapest','static-risk')}
     runs['information-gain']=adaptive_verify(list(conditions),probes,prior,budget,observe,0.)
     runs['da-cav']=adaptive_verify(list(conditions),probes,prior,budget,observe,.5)
+    runs['cera-inspired']=adaptive_verify(list(conditions),probes,prior,budget,observe,policy='separation')
+    runs['counterexample-only']=adaptive_verify(list(conditions),probes,prior,budget,observe,1.)
     return [{'seed':seed,'policy':m,'false_claim':bool(truth),'decision':r.assessment.decision.value,'cost':r.spent} for m,r in runs.items()]
 
 def next_weight(w, worlds, conditions):
