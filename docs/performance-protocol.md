@@ -1,0 +1,2 @@
+# Performance protocol
+Measure wall time and peak allocated memory for finite-world inference at 4, 6, 8, 10 and 12 conditions, with fixed seeds and identical probes. Record Python version, hardware and commit. Separate scenario construction from planning. Report median and p95 over repeated runs. Stop oversized workloads with explicit limits; never infer verification from approximate beliefs. Compare approximate planning only after exact small-instance parity and verdict safety tests. No latency target or measured result is claimed yet.
