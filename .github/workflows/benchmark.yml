@@ -1,0 +1,26 @@
+name: Research benchmark
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'proofgap/**'
+      - '.github/workflows/benchmark.yml'
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: mkdir -p results
+      - run: python -m proofgap.experiment > results/raw.csv
+      - run: python -m proofgap.analysis results/raw.csv > results/summary.json
+      - run: test "$(wc -l < results/raw.csv)" -eq 8401
+      - uses: actions/upload-artifact@v4
+        with:
+          name: research-benchmark
+          path: results/
