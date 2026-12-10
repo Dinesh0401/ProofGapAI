@@ -100,3 +100,47 @@ def verify_agent(event: CompletionEvent, authorization: Annotated[str | None, He
     if event.task_id!=contract.task_id:
         raise HTTPException(422,'Task mismatch')
     return verify_output(contract,AgentOutput('configured-agent',event.task_id,event.completed))
+
+
+from proofgap.assurance import verify_claims
+from proofgap.connectors import github_run, sqlite_record
+from proofgap.file_adapter import verify_digest
+
+class AtomicClaim(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    condition: Name
+    satisfied: StrictBool
+
+class AssuranceEvent(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    task_id: Name
+    claims: list[AtomicClaim]=Field(min_length=1,max_length=32)
+
+@app.post('/agent/assure')
+def assure_agent(event: AssuranceEvent, authorization: Annotated[str | None, Header()]=None):
+    token=os.environ.get('PROOFGAP_AGENT_TOKEN')
+    if not token or len(token)<32:
+        raise HTTPException(503,'Agent verification not configured')
+    if not secrets.compare_digest((authorization or '').encode(),('Bearer '+token).encode()):
+        raise HTTPException(401,'Unauthorized')
+    if not os.environ.get('PROOFGAP_TASK_ID') or event.task_id!=os.environ['PROOFGAP_TASK_ID']:
+        raise HTTPException(422,'Task mismatch')
+    checks={}
+    if os.environ.get('PROOFGAP_ROOT'):
+        contract=configured_contract()
+        item=contract.requirements[0]
+        checks['file-content']=lambda: verify_digest(contract.root,item.relative_path,item.expected_sha256,event.task_id,'file-content')
+    repo=os.environ.get('PROOFGAP_GITHUB_REPO')
+    if repo:
+        checks['github-ci-success']=lambda: github_run(repo,int(os.environ['PROOFGAP_GITHUB_RUN']),os.environ['PROOFGAP_GITHUB_SHA'],os.environ.get('PROOFGAP_GITHUB_TOKEN'))
+    if os.environ.get('PROOFGAP_SQLITE_PATH'):
+        checks['database-record']=lambda: sqlite_record(Path(os.environ['PROOFGAP_SQLITE_PATH']),os.environ['PROOFGAP_SQLITE_TABLE'],os.environ['PROOFGAP_SQLITE_KEY_COLUMN'],os.environ['PROOFGAP_SQLITE_VALUE_COLUMN'],os.environ['PROOFGAP_SQLITE_KEY'],os.environ['PROOFGAP_SQLITE_EXPECTED'])
+    if not checks:
+        raise HTTPException(503,'No evidence sources configured')
+    if {c.condition for c in event.claims} != set(checks):
+        raise HTTPException(422,'Claims must cover the configured task conditions')
+    try:
+        result=verify_claims({'claims':[c.model_dump() for c in event.claims]},checks)
+    except ValueError:
+        raise HTTPException(422,'Invalid claims')
+    return {'task_id':event.task_id,'scope':'Configured conditions at inspection time',**result}
