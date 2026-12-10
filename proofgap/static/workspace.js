@@ -5,12 +5,12 @@ function node(tag,value,parent){const el=document.createElement(tag);el.textCont
 workspace.addEventListener('submit',async e=>{
  e.preventDefault();const button=workspace.querySelector('button');button.disabled=true;output.replaceChildren();node('p','Executing isolated workflow…',output);
  try{
- const response=await fetch('/workspace/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({report:document.querySelector('#report').value,scenario:document.querySelector('#scenario').value})});
+ const response=await fetch('/workspace/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({report:document.querySelector('#report').value,scenario:document.querySelector('#scenario').value,budget:Number(document.querySelector('#budget').value)})});
  if(!response.ok)throw Error('Execution failed');
  const data=await response.json();output.replaceChildren();
  const verdict=node('h2',data.assessment.decision,output);verdict.className='verdict '+data.assessment.decision.toLowerCase();
  node('p',data.claim,output);node('p','Task ID: '+data.task_id,output);
- node('h3','Independent evidence',output);const list=node('ul','',output);
+ node('h3','Adaptive verification',output);node('p','DA-CAV · '+data.planning.spent+' / '+data.planning.budget+' checks used',output);node('p','Probe order: '+(data.planning.attempted.join(' → ')||'No checks authorized by budget'),output);node('p','Unresolved: '+(data.assessment.unresolved.join(', ')||'None'),output);node('h3','Independent evidence',output);const list=node('ul','',output);
  for(const item of data.evidence)node('li',item.condition+' — '+item.source+' — '+(item.satisfied===true?'Supported':item.satisfied===false?'Contradicted':'Unknown'),list);
  node('h3','Execution timeline',output);const steps=node('ol','',output);for(const step of data.timeline)node('li',step,steps);
  node('p','Expected SHA-256: '+data.expected_digest,output);
