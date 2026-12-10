@@ -62,3 +62,41 @@ class WorkspaceRequest(BaseModel):
 @app.post('/workspace/run')
 def execute_workspace(request: WorkspaceRequest):
     return run_task(request.report,request.scenario,request.budget)
+
+
+# Single operator-configured contract. Disabled by default.
+import os
+import secrets
+from fastapi import Header, HTTPException
+from proofgap.integration import FileContract, FileRequirement
+from proofgap.agent_output import AgentOutput, verify_output
+
+class CompletionEvent(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    task_id: Name
+    completed: StrictBool
+
+def configured_contract():
+    root=os.environ.get('PROOFGAP_ROOT')
+    digest=os.environ.get('PROOFGAP_EXPECTED_SHA256')
+    relative=os.environ.get('PROOFGAP_FILE')
+    task=os.environ.get('PROOFGAP_TASK_ID')
+    if not all((root,digest,relative,task)):
+        raise HTTPException(503,'Agent verification not configured')
+    try:
+        contract=FileContract.prepare(Path(root),(FileRequirement(relative,digest),))
+        return FileContract(task,contract.root,contract.requirements)
+    except (ValueError,OSError):
+        raise HTTPException(503,'Invalid operator configuration')
+
+@app.post('/agent/verify')
+def verify_agent(event: CompletionEvent, authorization: Annotated[str | None, Header()]=None):
+    token=os.environ.get('PROOFGAP_AGENT_TOKEN')
+    if not token or len(token)<32:
+        raise HTTPException(503,'Agent verification not configured')
+    if not secrets.compare_digest((authorization or '').encode(),('Bearer '+token).encode()):
+        raise HTTPException(401,'Unauthorized')
+    contract=configured_contract()
+    if event.task_id!=contract.task_id:
+        raise HTTPException(422,'Task mismatch')
+    return verify_output(contract,AgentOutput('configured-agent',event.task_id,event.completed))
