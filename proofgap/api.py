@@ -49,3 +49,15 @@ async def security_headers(request, call_next):
     if request.url.path=='/' or request.url.path.startswith('/static/'):
         response.headers['Content-Security-Policy']="default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
     return response
+
+from typing import Literal
+from proofgap.workspace import run_task
+
+class WorkspaceRequest(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    report: Annotated[str,StringConstraints(min_length=1,max_length=8000)]
+    scenario: Literal['normal','wrong-record','missing-file']='normal'
+
+@app.post('/workspace/run')
+def execute_workspace(request: WorkspaceRequest):
+    return run_task(request.report,request.scenario)
