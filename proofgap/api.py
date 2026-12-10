@@ -57,7 +57,8 @@ class WorkspaceRequest(BaseModel):
     model_config=ConfigDict(extra='forbid')
     report: Annotated[str,StringConstraints(min_length=1,max_length=8000)]
     scenario: Literal['normal','wrong-record','missing-file']='normal'
+    budget: int=Field(default=2,ge=0,le=2,strict=True)
 
 @app.post('/workspace/run')
 def execute_workspace(request: WorkspaceRequest):
-    return run_task(request.report,request.scenario)
+    return run_task(request.report,request.scenario,request.budget)
