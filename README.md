@@ -1,24 +1,47 @@
 # ProofGap AI
 
-Don't just trust AI. Verify it.
+**Independent assurance for AI agent completion claims.**
 
 Final-year research project: Counterexample-Guided Assurance of AI Agent Claims Under Partial Observability.
 
-An agent's completion statement is not proof of an external outcome. ProofGap AI investigates cost-aware evidence acquisition for structured completion claims.
+## Why ProofGap?
 
-## Decision model
-- VERIFIED: every required condition is supported under the evidence model.
-- DISPROVED: a required condition has an authoritative, uncontested counterexample.
-- UNKNOWN: evidence is missing or unresolved.
+An agent's success message is not proof of an external outcome. ProofGap investigates how independent, budget-aware evidence checks can support or contradict structured claims.
 
-## Roadmap
-1. Deterministic Python assurance engine and tests.
-2. Claim–evidence graph and provenance.
-3. Budget-aware verification planner.
-4. Seeded workflow simulator and fault injection.
-5. FastAPI and audit storage.
-6. Interactive web dashboard.
-7. Baseline experiments and ablations.
-8. Authorized agent integration and deployment.
+## Current capabilities
 
-Keep the implementation modular and explainable. Use synthetic data initially. Never commit credentials or personal records. Novelty, patentability and experimental effectiveness remain unverified.
+- Deterministic three-way verdicts: VERIFIED, DISPROVED, UNKNOWN.
+- Claim–evidence graphs and adaptive probe selection.
+- Local Python SDK for checking actual file contents against developer-owned contracts.
+- FastAPI assurance studio with an isolated scripted file/SQLite workflow and fault injection.
+- Synthetic paired benchmarks, baseline policies and reproducible CI workflows.
+
+## Run locally
+
+```sh
+git clone https://github.com/Dinesh0401/ProofGapAI.git
+cd ProofGapAI
+python -m pip install -r requirements-api.txt
+python -m uvicorn proofgap.api:app --host 127.0.0.1 --port 8000
+```
+
+Open http://127.0.0.1:8000.
+
+## Integrate an existing workflow
+
+See [Python SDK guide](docs/local-sdk.md). Prepare a trusted expected-content contract before invoking your worker, then independently inspect the resulting files.
+
+## Tests
+
+```sh
+python -m pip install pytest==8.3.5 networkx==3.4.2
+python -m pytest -q
+```
+
+[CI status and benchmark artifacts](https://github.com/Dinesh0401/ProofGapAI/actions)
+
+## Research boundaries
+
+VERIFIED is conditional on the specified evidence model. DISPROVED requires an authoritative uncontested contradiction. Missing or conflicting evidence remains UNKNOWN.
+
+The studio uses a scripted worker, not a live LLM. External service integrations, production security, user validation and research novelty remain unverified. File checks establish content at inspection time, not causal authorship. Never commit credentials or personal records.
