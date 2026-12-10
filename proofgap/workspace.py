@@ -4,6 +4,7 @@ from pathlib import Path
 from hashlib import sha256
 from uuid import uuid4
 import sqlite3
+from contextlib import closing
 from proofgap.file_adapter import verify_digest
 from proofgap.sqlite_adapter import verify_value
 from proofgap.engine import assess
@@ -21,7 +22,7 @@ def run_task(report: str, scenario: str):
             timeline.append('Worker wrote report file')
         else:
             timeline.append('Injected fault: file write omitted')
-        with sqlite3.connect(root/'state.db') as db:
+        with closing(sqlite3.connect(root/'state.db')) as db, db:
             db.execute('CREATE TABLE fixture_state (key TEXT PRIMARY KEY, value TEXT)')
             db.execute('INSERT INTO fixture_state VALUES (?,?)',('result',expected if scenario!='wrong-record' else 'incorrect-digest'))
         timeline.append('Worker committed database record')
