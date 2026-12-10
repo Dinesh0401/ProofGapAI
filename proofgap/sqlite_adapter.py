@@ -1,6 +1,7 @@
 """Local fixture adapter; database path and task specification are trusted configuration."""
 from pathlib import Path
 import sqlite3
+from contextlib import closing
 from datetime import datetime, timezone, timedelta
 from proofgap.evidence_contract import EvidenceRecord, admit
 
@@ -8,7 +9,7 @@ def verify_value(path: Path, task_id: str, condition: str, key: str, expected: s
     source='sqlite-fixture'
     value=None
     try:
-        with sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True,timeout=2) as db:
+        with closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True,timeout=2)) as db:
             db.execute('PRAGMA query_only=ON')
             rows=db.execute('SELECT value FROM fixture_state WHERE key = ? LIMIT 2',(key,)).fetchall()
             value=(rows[0][0]==expected) if len(rows)==1 else False if not rows else None
