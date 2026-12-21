@@ -4,7 +4,7 @@ from proofgap.batch import inspect_batch, run_demo
 
 class BatchTests(unittest.TestCase):
     def test_order_tradeoff(self):
-        for scenario, costs in [('spillover', [1, 11]), ('partial', [12, 10])]:
+        for scenario, costs in [('spillover', [1, 11, 1]), ('partial', [12, 10, 2])]:
             runs = run_demo(scenario)['runs']
             self.assertEqual([r['spent'] for r in runs], costs)
             self.assertTrue(all(r['assessment']['decision'] == 'DISPROVED' for r in runs))
