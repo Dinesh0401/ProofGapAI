@@ -11,6 +11,7 @@
   <script src="/static/graph.js" defer></script>
   <script src="/static/workspace.js" defer></script>
   <script src="/static/connected.js" defer></script>
+  <script src="/static/llm-report.js" defer></script>
 </head>
 <body class="studio">
 <main id="overview">
@@ -26,6 +27,7 @@
   <nav class="mode-switch" aria-label="Verification workspace">
     <button class="mode-button" type="button" id="demo-mode" aria-pressed="true" aria-controls="local-panel">Try a local demo</button>
     <button class="mode-button" type="button" id="connected-mode" aria-pressed="false" aria-controls="connected-panel">Verify a configured agent</button>
+    <button class="mode-button" type="button" id="llm-report-mode" aria-pressed="false" aria-controls="llm-report-panel">Inspect an LLM run</button>
   </nav>
 
   <div id="local-panel">
@@ -120,6 +122,32 @@
       </section>
     </div>
     <footer>Configured, read-only inspections · Decisions are conditional on the authorized evidence model and inspection time.</footer>
+  </section>
+  <section id="llm-report-panel" aria-label="Imported LLM run inspection" hidden>
+    <div class="connected-grid">
+      <section class="panel connected-input">
+        <h2>Inspect an LLM run</h2>
+        <p>Run the bounded model experiment from your own terminal, then select its JSON or JSONL export. This browser view does not execute an agent or send a file to the server.</p>
+        <p class="llm-report-note">Imported files are not authenticated evidence. The viewer displays recorded assessments and model identity as supplied; it does not verify their provenance or issue a new verdict.</p>
+        <div id="llm-report-form" class="llm-import-controls">
+          <label for="llm-report-file">Choose local run report (JSON or JSONL)</label>
+          <input id="llm-report-file" type="file" accept=".json,.jsonl,application/json,application/x-ndjson" aria-describedby="llm-report-feedback">
+          <p class="fine" id="llm-report-feedback" role="status" aria-live="polite"></p>
+          <div id="llm-report-picker" hidden>
+            <label for="llm-report-run">Choose imported run</label>
+            <select id="llm-report-run" hidden></select>
+          </div>
+          <button type="button" class="secondary" id="llm-report-clear">Clear imported report</button>
+        </div>
+      </section>
+      <section class="panel connected-output" aria-label="Recorded run report">
+        <h2>Recorded run report</h2>
+        <div id="llm-report-result" aria-live="polite">
+          <div class="empty"><h3>No imported report</h3><p>Choose an exported run to view its claimed provenance, tool trace and recorded assessments.</p></div>
+        </div>
+      </section>
+    </div>
+    <footer>Local file viewer · No upload · No execution · Imported verdicts are not independently authenticated</footer>
   </section>
 </main>
 </body>

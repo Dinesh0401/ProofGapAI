@@ -67,11 +67,14 @@
     showEmpty();
   }
 
-  function switchMode(connected) {
-    $('local-panel').hidden = connected;
+  function switchMode(mode) {
+    const connected = mode === 'connected';
+    $('local-panel').hidden = mode !== 'demo';
     $('connected-panel').hidden = !connected;
-    demoMode.setAttribute('aria-pressed', String(!connected));
+    $('llm-report-panel').hidden = mode !== 'report';
+    demoMode.setAttribute('aria-pressed', String(mode === 'demo'));
     connectedMode.setAttribute('aria-pressed', String(connected));
+    $('llm-report-mode').setAttribute('aria-pressed', String(mode === 'report'));
     if (!connected) clearConnection();
     else if (!secureOrigin()) {
       clearConnection();
@@ -80,8 +83,9 @@
       message('Connect over HTTPS or localhost before entering an access token.', true);
     }
   }
-  demoMode.addEventListener('click', () => switchMode(false));
-  connectedMode.addEventListener('click', () => switchMode(true));
+  demoMode.addEventListener('click', () => switchMode('demo'));
+  connectedMode.addEventListener('click', () => switchMode('connected'));
+  $('llm-report-mode').addEventListener('click', () => switchMode('report'));
   $('disconnect-agent').addEventListener('click', () => {
     clearConnection();
     tokenInput.focus();

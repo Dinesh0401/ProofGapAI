@@ -42,3 +42,12 @@
 .connected-output .download-connected{width:100%;margin-top:8px}
 @media(max-width:850px){.connected-grid{grid-template-columns:1fr}.connected-input{border-right:0;border-bottom:1px solid var(--line)}}
 @media(max-width:440px){.mode-switch{width:100%;flex-wrap:wrap}.mode-button{white-space:normal;flex:1;padding:10px}.result-pair{grid-template-columns:1fr}}
+.mode-switch{flex-wrap:wrap}
+.llm-import-controls{display:grid;gap:12px;margin-top:24px}
+.llm-import-controls input[type=file]{font-size:13px;min-width:0;max-width:100%;overflow:hidden}
+.llm-report-note{border-left:2px solid #f2c777;padding:10px 12px;background:#221e17;border-radius:5px;color:#f2c777;font-size:12px;overflow-wrap:anywhere}
+.llm-provenance{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+#llm-report-result p{overflow-wrap:anywhere}
+.llm-trace{padding-left:24px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
+.llm-recorded-verdict{overflow-wrap:anywhere}
+@media(max-width:680px){.mode-switch{width:100%}.mode-button{white-space:normal;flex:1}}
