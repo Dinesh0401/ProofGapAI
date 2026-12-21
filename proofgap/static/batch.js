@@ -17,7 +17,7 @@
       const card = add(runs, 'article', '', 'audit-card');
       add(card, 'h3', run.policy === 'protected-first' ? 'Protected accounts first' : 'Target accounts first');
       const verdict = run.assessment.decision;
-      add(card, 'strong', verdict + ' · ' + run.spent + ' reads used', verdict);
+      add(card, 'strong', verdict + ' · ' + run.spent + (run.spent === 1 ? ' read used' : ' reads used'), verdict);
       const strip = add(card, 'div', '', 'audit-strip');
       for (let i = 0; i < run.total_batches; i++) {
         const read = run.trace[i];

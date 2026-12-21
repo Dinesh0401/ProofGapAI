@@ -80,3 +80,27 @@ python -m proofgap.workflow_benchmark --summarize local-workflow.csv
 ## Scope and limitations
 
 This is a research prototype, not a production or multi-tenant assurance service. The original demos use a scripted worker; the opt-in LLM runner requires a local model runtime and live inference has not yet been measured in development. Connected verification establishes configured conditions at inspection time only; it cannot prove causal authorship, transient effects or freshness without stronger evidence. Benchmark results are limited to the tested cases, and DA-CAV does not consistently outperform the strongest baselines. Worldwide novelty, patentability, real-agent effectiveness, public deployment and production security remain unverified. Never commit secrets or personal records.
+
+## Investigate unintended subscription changes
+
+Open **Try a local demo → Run audit**. The scripted worker claims to have
+activated IDs 1–500 while preserving IDs 501–600. The verifier compares the
+same committed SQLite snapshot under two fixed inspection orders. One read
+covers up to 50 IDs. Both orders stop at the first batch with a contradiction.
+
+| Controlled case | Protected first | Targets first |
+|---|---|---|
+| Extra activation of 501 | Disproved in 1 read | Disproved in 11 reads |
+| Missed activations 481–500 | Disproved in 12 reads | Disproved in 10 reads |
+| One protected batch inaccessible | Unknown after 12 attempts | Unknown after 12 attempts |
+| All correct | Verified in 12 reads | Verified in 12 reads |
+
+Try a budget of one to see why a correct sample cannot verify the whole task.
+The API accepts POST /workspace/batch with a scenario and a 0–12 read budget.
+The Python function proofgap.batch.inspect_batch also accepts an independently
+supplied baseline and a trusted read callback. The caller must ensure a frozen
+snapshot and the correct cohort. The check covers boolean subscription states
+of known IDs only. Missing rows stay unresolved. New IDs outside the baseline,
+other columns, transient writes and authorship are outside the evidence model.
+These deterministic fixtures illustrate order sensitivity. They do not establish
+a general advantage for either order or measure live LLM performance.
