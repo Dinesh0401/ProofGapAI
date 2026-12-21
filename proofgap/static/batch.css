@@ -16,3 +16,11 @@
 .audit-strip .match{background:#17352e}
 .audit-strip .violation{background:#562731}
 @media(max-width:760px){.audit-options{grid-template-columns:1fr}.audit-card{padding:12px}.batch{padding:16px}}
+
+.audit-results-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.audit-card.adaptive-card{border-color:var(--accent)}
+.audit-explanation{margin-top:12px;font-size:.83rem}
+.audit-explanation summary{cursor:pointer;color:var(--accent)}
+.audit-explanation ol{padding-left:20px}
+.audit-explanation li{margin-block:6px}
+@media(max-width:980px){.audit-results-grid{grid-template-columns:1fr}}

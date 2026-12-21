@@ -12,10 +12,12 @@
   }
   function render(data) {
     output.replaceChildren();
-    const runs = add(output, 'div', '', 'audit-options');
+    const runs = add(output, 'div', '', 'audit-results-grid');
     for (const run of data.runs) {
       const card = add(runs, 'article', '', 'audit-card');
-      add(card, 'h3', run.policy === 'protected-first' ? 'Protected accounts first' : 'Target accounts first');
+      const adaptive = run.policy === 'adaptive-risk';
+      add(card, 'h3', adaptive ? 'Adaptive risk planner' : run.policy === 'protected-first' ? 'Protected accounts first' : 'Target accounts first');
+      if (adaptive) card.classList.add('adaptive-card');
       const verdict = run.assessment.decision;
       add(card, 'strong', verdict + ' · ' + run.spent + (run.spent === 1 ? ' read used' : ' reads used'), verdict);
       const strip = add(card, 'div', '', 'audit-strip');
@@ -26,6 +28,17 @@
         const cell = add(strip, 'span', !read ? '–' : read.violations ? '×' : read.missing ? '?' : '✓', state);
         cell.title = label;
         cell.setAttribute('aria-label', label);
+      }
+      if (adaptive) {
+        const details = add(card, 'details', '', 'audit-explanation');
+        add(details, 'summary', 'Why were these batches checked?');
+        add(details, 'p', 'A hypothetical risk model prioritizes checks; only database observations determine the verdict.');
+        const list = add(details, 'ol', '');
+        for (const read of run.trace) {
+          const risk = read.estimated_risk === null ? 'prior mismatch: coverage fallback' :
+            'estimated risk ' + (100 * read.estimated_risk).toFixed(1) + '%';
+          add(list, 'li', read.ids[0] + '–' + read.ids.at(-1) + ' · ' + risk);
+        }
       }
       const a = run.assessment;
       add(card, 'p', a.supported.length + ' matched · ' + a.contradicted.length + ' contradicted · ' + a.unresolved.length + ' unresolved');
