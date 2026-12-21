@@ -1,3 +1,126 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ProofGap AI | Assurance Studio</title><link rel="stylesheet" href="/static/instrument.css"><script src="/static/app.js" defer></script><script src="/static/report.js" defer></script><script src="/static/graph.js" defer></script><script src="/static/workspace.js" defer></script></head>
-<body class="studio"><main id="overview"><div class="studio-bar"><a class="brand" href="#overview"><span class="logo">◈</span><span>ProofGap <b>AI</b><small>ASSURANCE STUDIO</small></span></a><span class="pill">LOCAL RESEARCH PROTOTYPE</span></div><header class="studio-heading"><div><p class="eyebrow">THE INDEPENDENT VERIFICATION LAYER</p><h1>Trust, <em>but verify.</em></h1></div><p>Discover what actually happened.<br>Not just what an automated worker claims.</p></header><div class="workspace-grid workspace"><section id="execution" class="panel"><p class="eyebrow">01 — WORKFLOW</p><h2>Try a task</h2><p>See how ProofGap catches a task that claims success even when something went wrong.</p><form id="workspace"><label for="report">What should the report contain?</label><textarea id="report" required maxlength="8000" rows="6">Quarterly inventory reconciliation completed.</textarea><label for="scenario">Choose a demonstration</label><select id="scenario"><option value="normal">Normal delivery</option><option value="wrong-record">Save the wrong information</option><option value="missing-file">Forget to save the file</option></select><label for="budget">How many checks are allowed?</label><select id="budget"><option value="2">2 checks</option><option value="1">1 check</option><option value="0">0 checks</option></select><button type="submit">Run task &amp; check proof <span aria-hidden="true"> →</span></button></form><p class="fine">Isolated temporary files. No external side effects.</p></section><section class="core-panel" aria-label="Verification engine"><div class="core-status" id="core-status" role="status">Ready to check</div><div class="machine" id="machine" data-state="idle"><div class="ring ring-one"></div><div class="ring ring-two"></div><div class="ring ring-three"></div><div class="machine-core"><span id="core-symbol">◇</span></div><i class="particle p1"></i><i class="particle p2"></i><i class="particle p3"></i></div><h2>Evidence engine</h2><p id="core-description">Run a task to inspect independent evidence.</p><small>LOCAL WORKFLOW · DA-CAV</small></section><section id="evidence" class="panel"><p class="eyebrow">02 — FINDINGS</p><h2>Can we trust the result?</h2><div id="workspace-result" aria-live="polite"><div class="empty"><span class="empty-icon">◎</span><h3>Awaiting execution</h3><p>Choose a task and run it. We’ll explain what was confirmed and what is still uncertain.</p></div></div></section></div>
-<details class="simulation-wrap"><summary>03 / Advanced simulation lab</summary><section id="simulation" class="panel"><h2>Verification playground</h2><form id="lab"><fieldset><legend>Required conditions and simulated observations</legend><label>File created<select name="file"><option value="null">Unknown</option><option value="true">Supported</option><option value="false">Contradicted</option></select></label><label>Record saved<select name="record"><option value="null">Unknown</option><option value="true">Supported</option><option value="false">Contradicted</option></select></label><button type="submit">Assess simulated claim</button></fieldset></form><h2>Assessment</h2><pre id="result" role="status" aria-live="polite">No assessment yet.</pre></section></details><footer>Scripted local worker · No external AI service verification</footer></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ProofGap AI | Assurance Studio</title>
+  <link rel="stylesheet" href="/static/instrument.css">
+  <link rel="stylesheet" href="/static/connected.css">
+  <script src="/static/app.js" defer></script>
+  <script src="/static/report.js" defer></script>
+  <script src="/static/graph.js" defer></script>
+  <script src="/static/workspace.js" defer></script>
+  <script src="/static/connected.js" defer></script>
+</head>
+<body class="studio">
+<main id="overview">
+  <div class="studio-bar">
+    <a class="brand" href="#overview"><span class="logo">◈</span><span>ProofGap <b>AI</b><small>ASSURANCE STUDIO</small></span></a>
+    <span class="pill">RESEARCH PROTOTYPE</span>
+  </div>
+  <header class="studio-heading">
+    <div><h1>Trust, <em>but verify.</em></h1></div>
+    <p>Check an agent's claim against independent evidence before trusting the outcome.</p>
+  </header>
+
+  <nav class="mode-switch" aria-label="Verification workspace">
+    <button class="mode-button" type="button" id="demo-mode" aria-pressed="true" aria-controls="local-panel">Try a local demo</button>
+    <button class="mode-button" type="button" id="connected-mode" aria-pressed="false" aria-controls="connected-panel">Verify a configured agent</button>
+  </nav>
+
+  <div id="local-panel">
+    <div class="workspace-grid workspace">
+      <section id="execution" class="panel">
+        <h2>Try a task</h2>
+        <p>See how ProofGap catches a task that claims success even when something went wrong.</p>
+        <form id="workspace">
+          <label for="report">What should the report contain?</label>
+          <textarea id="report" required maxlength="8000" rows="6">Quarterly inventory reconciliation completed.</textarea>
+          <label for="scenario">Choose a demonstration</label>
+          <select id="scenario">
+            <option value="normal">Normal delivery</option>
+            <option value="wrong-record">Save the wrong information</option>
+            <option value="missing-file">Forget to save the file</option>
+          </select>
+          <label for="budget">How many checks are allowed?</label>
+          <select id="budget"><option value="2">2 checks</option><option value="1">1 check</option><option value="0">0 checks</option></select>
+          <button type="submit">Run task &amp; check proof <span aria-hidden="true"> →</span></button>
+        </form>
+        <p class="fine">Isolated temporary files. No external side effects.</p>
+      </section>
+      <section class="core-panel" aria-label="Verification engine">
+        <div class="core-status" id="core-status" role="status">Ready to check</div>
+        <div class="machine" id="machine" data-state="idle">
+          <div class="ring ring-one"></div><div class="ring ring-two"></div><div class="ring ring-three"></div>
+          <div class="machine-core"><span id="core-symbol">◇</span></div>
+          <i class="particle p1"></i><i class="particle p2"></i><i class="particle p3"></i>
+        </div>
+        <h2>Evidence engine</h2>
+        <p id="core-description">Run a task to inspect independent evidence.</p>
+        <small>LOCAL WORKFLOW · DA-CAV</small>
+      </section>
+      <section id="evidence" class="panel">
+        <h2>Can we trust the result?</h2>
+        <div id="workspace-result" aria-live="polite">
+          <div class="empty"><span class="empty-icon">◎</span><h3>Awaiting execution</h3><p>Choose a task and run it. We'll explain what was confirmed and what is still uncertain.</p></div>
+        </div>
+      </section>
+    </div>
+    <details class="simulation-wrap">
+      <summary>Advanced simulation lab</summary>
+      <section id="simulation" class="panel">
+        <h2>Verification playground</h2>
+        <form id="lab">
+          <fieldset>
+            <legend>Required conditions and simulated observations</legend>
+            <label>File created<select name="file"><option value="null">Unknown</option><option value="true">Supported</option><option value="false">Contradicted</option></select></label>
+            <label>Record saved<select name="record"><option value="null">Unknown</option><option value="true">Supported</option><option value="false">Contradicted</option></select></label>
+            <button type="submit">Assess simulated claim</button>
+          </fieldset>
+        </form>
+        <h2>Assessment</h2>
+        <pre id="result" role="status" aria-live="polite">No assessment yet.</pre>
+      </section>
+    </details>
+    <footer>Scripted local worker · No external AI service verification in this demo</footer>
+  </div>
+
+  <section class="connected-workspace" id="connected-panel" aria-label="Configured agent verification" hidden>
+    <div class="connected-grid">
+      <section class="panel connected-input">
+        <h2>Verify your agent's claim</h2>
+        <p>This workspace uses read-only evidence checks set up by the server operator. It does not run your agent or accept evidence supplied by the agent.</p>
+        <form id="connect-form" autocomplete="off">
+          <label for="agent-token">Operator access token</label>
+          <input id="agent-token" type="password" required minlength="32" autocomplete="off" spellcheck="false" aria-describedby="token-help">
+          <p id="token-help" class="fine">Use the configured ProofGap agent token, not a GitHub token or LLM API key. It is held in page memory only; switching workspaces, disconnecting or reloading clears it.</p>
+          <button type="submit" id="connect-submit">Load configured task</button>
+          <p class="fine">Run ProofGap locally, or use an authorized HTTPS deployment. For setup, see the repository's agent integration guide.</p>
+        </form>
+        <div id="connected-task" hidden>
+          <div class="connection-header">
+            <div><small class="fine">Connected task</small><div id="connected-task-id"></div></div>
+            <button type="button" class="secondary" id="disconnect-agent">Disconnect</button>
+          </div>
+          <form id="agent-claim-form">
+            <fieldset id="agent-conditions"><legend>What did your agent report?</legend><p>Enter the reported state of each condition. These are claims, not evidence.</p><div id="agent-claim-fields"></div></fieldset>
+            <label for="connected-budget">Verification budget</label>
+            <select id="connected-budget"></select>
+            <p class="fine">A smaller budget may leave conditions unresolved. Each inspection costs one check.</p>
+            <button type="submit">Inspect independent evidence</button>
+          </form>
+        </div>
+        <p id="connect-feedback" role="status" aria-live="polite"></p>
+      </section>
+      <section class="panel connected-output" aria-label="Agent assurance report">
+        <h2>Assurance report</h2>
+        <div id="connected-result" aria-live="polite">
+          <div class="empty"><span class="empty-icon" aria-hidden="true">◎</span><h3>No report yet</h3><p>Load the configured task, enter the agent's reported conditions, and inspect the evidence.</p></div>
+        </div>
+      </section>
+    </div>
+    <footer>Configured, read-only inspections · Decisions are conditional on the authorized evidence model and inspection time.</footer>
+  </section>
+</main>
+</body>
+</html>
