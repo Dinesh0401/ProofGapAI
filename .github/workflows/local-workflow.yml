@@ -21,3 +21,11 @@ jobs:
           path: |
             local-workflow.csv
             local-workflow-summary.txt
+      - name: Run paired batch risk experiments
+        run: python -m proofgap.batch_benchmark --output batch-benchmark.csv > batch-benchmark-summary.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: batch-risk-benchmark
+          path: |
+            batch-benchmark.csv
+            batch-benchmark-summary.json

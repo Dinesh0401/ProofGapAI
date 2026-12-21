@@ -85,15 +85,15 @@ This is a research prototype, not a production or multi-tenant assurance service
 
 Open **Try a local demo → Run audit**. The scripted worker claims to have
 activated IDs 1–500 while preserving IDs 501–600. The verifier compares the
-same committed SQLite snapshot under two fixed inspection orders. One read
-covers up to 50 IDs. Both orders stop at the first batch with a contradiction.
+same committed SQLite snapshot under two fixed orders and an adaptive risk planner. One read
+covers up to 50 IDs. All policies stop at the first batch with a contradiction.
 
-| Controlled case | Protected first | Targets first |
-|---|---|---|
-| Extra activation of 501 | Disproved in 1 read | Disproved in 11 reads |
-| Missed activations 481–500 | Disproved in 12 reads | Disproved in 10 reads |
-| One protected batch inaccessible | Unknown after 12 attempts | Unknown after 12 attempts |
-| All correct | Verified in 12 reads | Verified in 12 reads |
+| Controlled case | Protected first | Targets first | Adaptive risk |
+|---|---|---|---|
+| Extra activation of 501 | Disproved in 1 read | Disproved in 11 reads | Disproved in 1 read |
+| Missed activations 481–500 | Disproved in 12 reads | Disproved in 10 reads | Disproved in 2 reads |
+| One protected batch inaccessible | Unknown after 12 attempts | Unknown after 12 attempts | Unknown after 12 attempts |
+| All correct | Verified in 12 reads | Verified in 12 reads | Verified in 12 reads |
 
 Try a budget of one to see why a correct sample cannot verify the whole task.
 The API accepts POST /workspace/batch with a scenario and a 0–12 read budget.
@@ -104,3 +104,9 @@ of known IDs only. Missing rows stay unresolved. New IDs outside the baseline,
 other columns, transient writes and authorship are outside the evidence model.
 These deterministic fixtures illustrate order sensitivity. They do not establish
 a general advantage for either order or measure live LLM performance.
+
+The adaptive planner updates its assumed failure distribution only after a
+fully observed match. Open its explanation to see the selected batches and
+estimated risk. These values prioritize reads; they never authorize a verdict.
+See the [paired risk study](docs/batch-risk-study.md) for measured comparisons
+against static risk and random policies, including distribution shift.
