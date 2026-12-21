@@ -43,8 +43,12 @@ def assess(conditions: list[str], observations: list[Observation]) -> Assessment
             or len(set(conditions)) != len(conditions)):
         raise ValueError('Conditions must be nonempty and unique')
     supported, contradicted, unresolved = [], [], []
-    for condition in conditions:
-        values = {o.satisfied for o in observations if is_decisive_observation(o) and o.condition == condition}
+    admitted = {condition: set() for condition in conditions}
+    for item in observations:
+        if (is_decisive_observation(item) and isinstance(item.condition, str)
+                and item.condition in admitted):
+            admitted[item.condition].add(item.satisfied)
+    for condition, values in admitted.items():
         if values == {True}:
             supported.append(condition)
         elif values == {False}:
