@@ -110,3 +110,23 @@ fully observed match. Open its explanation to see the selected batches and
 estimated risk. These values prioritize reads; they never authorize a verdict.
 See the [paired risk study](docs/batch-risk-study.md) for measured comparisons
 against static risk and random policies, including distribution shift.
+
+## Learn from workflow history (experimental)
+
+In the subscription audit, enable **Compare learned risk and exploration**
+to compare two additional policies trained on synthetic independently
+audited snapshots. The model is scoped to the verified batch contract;
+incomplete historical audits are excluded and past results never count
+as evidence of a current task. For SDK use, see `collect_audit` and
+`fit_history` in `proofgap.batch_history`. The independently authorized
+reader is the caller's responsibility.
+
+Run the [history risk experiment](docs/history-risk-study.md):
+
+```sh
+python -m proofgap.history_benchmark --output history-benchmark.csv
+```
+
+The experiment compares learned and hand-designed policies across three
+separate training/test seed pairs and preserves raw results in CI.
+It does not demonstrate general superiority and is not live-agent data.

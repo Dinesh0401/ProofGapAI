@@ -29,3 +29,11 @@ jobs:
           path: |
             batch-benchmark.csv
             batch-benchmark-summary.json
+      - name: Evaluate learned risk on independent test cohorts
+        run: python -m proofgap.history_benchmark --output history-benchmark.csv > history-benchmark-summary.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: history-risk-benchmark
+          path: |
+            history-benchmark.csv
+            history-benchmark-summary.json
