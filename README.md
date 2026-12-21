@@ -43,6 +43,21 @@ See [connected-agent quickstart](docs/connected-agent-quickstart.md) for authori
 - **UNKNOWN:** missing, unavailable or unresolved evidence. The checker does not infer success from missing logs.
 - **Budget:** optionally limit the number of independent read attempts. The connected API uses a fixed registry-order policy; the experimental adaptive planner is evaluated separately.
 
+## Run a real local LLM agent (opt-in)
+
+Install [Ollama](https://ollama.com/download) and run:
+
+```sh
+ollama pull qwen2.5:1.5b
+python -m proofgap.llm_benchmark --model qwen2.5:1.5b --seeds 42 --output pilot.jsonl
+```
+
+The model chooses bounded actions; independent file and SQLite checks evaluate
+its completion claims. Import the generated report into **Inspect an LLM run**
+in the dashboard. See the [pilot guide](docs/llm-benchmark.md) and
+[design review](docs/llm-execution-design.md). Actual model inference requires a
+running local model server, and preflight failure produces no benchmark metrics.
+
 ## Research and reproducibility
 
 - [Controlled local workflow experiment and raw results](docs/local-workflow-benchmark.md)
@@ -64,4 +79,4 @@ python -m proofgap.workflow_benchmark --summarize local-workflow.csv
 
 ## Scope and limitations
 
-This is a research prototype, not a production or multi-tenant assurance service. The controlled demos use a scripted worker, not live LLM execution. Connected verification establishes configured conditions at inspection time only; it cannot prove causal authorship, transient effects or freshness without stronger evidence. Benchmark results are limited to the tested cases, and DA-CAV does not consistently outperform the strongest baselines. Worldwide novelty, patentability, real-agent effectiveness, public deployment and production security remain unverified. Never commit secrets or personal records.
+This is a research prototype, not a production or multi-tenant assurance service. The original demos use a scripted worker; the opt-in LLM runner requires a local model runtime and live inference has not yet been measured in development. Connected verification establishes configured conditions at inspection time only; it cannot prove causal authorship, transient effects or freshness without stronger evidence. Benchmark results are limited to the tested cases, and DA-CAV does not consistently outperform the strongest baselines. Worldwide novelty, patentability, real-agent effectiveness, public deployment and production security remain unverified. Never commit secrets or personal records.

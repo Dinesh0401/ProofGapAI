@@ -167,6 +167,41 @@ def connected_regression(browser):
             page.close()
 
 
+def llm_report_regression(browser):
+    page = browser.new_page()
+    try:
+        page.goto('http://127.0.0.1:8000/')
+        page.get_by_role('button', name='Inspect an LLM run').click()
+        supported = ['file-content', 'database-record']
+        report = {
+            'mode': 'bounded-local-agent', 'task_id': 'fixture-report', 'provider': {'kind': 'injected-provider-test', 'model': '<script>not executable</script>'},
+            'scenario': 'normal', 'termination': 'finished', 'max_steps': 6,
+            'trace': [{'step': 1, 'action': 'finish', 'status': 'claims-received'}],
+            'claims': {c: True for c in supported},
+            'assessment': {'decision': 'VERIFIED', 'supported': supported, 'contradicted': [], 'unresolved': []},
+            'completion_assessment': {'decision': 'VERIFIED', 'supported': supported, 'contradicted': [], 'unresolved': []},
+            'evidence': [], 'raw_evidence': [],
+            'truth_conditions': {c: True for c in supported}, 'actual_completed': True, 'artifacts_retained': False
+        }
+        page.locator('#llm-report-file').set_input_files({'name': 'fixture.json', 'mimeType': 'application/json', 'buffer': json.dumps(report).encode()})
+        expect(page.locator('.llm-recorded-verdict')).to_have_text(['VERIFIED', 'VERIFIED'])
+        expect(page.locator('.llm-provenance')).to_contain_text('not a live model result')
+        expect(page.locator('#llm-report-result')).to_contain_text('<script>not executable</script>')
+        assert page.locator('#llm-report-result script').count() == 0
+        report['termination'] = 'provider-error'
+        report['claims'] = None
+        report['assessment'] = None
+        page.locator('#llm-report-file').set_input_files({'name': 'failure.json', 'mimeType': 'application/json', 'buffer': json.dumps(report).encode()})
+        expect(page.locator('.llm-recorded-verdict')).to_have_text(['NO CLAIM', 'VERIFIED'])
+        page.locator('#llm-report-file').set_input_files({'name': 'broken.json', 'mimeType': 'application/json', 'buffer': b'{invalid}'})
+        expect(page.locator('#llm-report-feedback')).to_contain_text('could not be loaded')
+        expect(page.locator('.llm-recorded-verdict')).to_have_count(0)
+        page.get_by_role('button', name='Try a local demo').click()
+        expect(page.locator('#llm-report-panel')).to_be_hidden()
+    finally:
+        page.close()
+
+
 if __name__ == '__main__':
     with sync_playwright() as p:
         # CI uses Playwright's downloaded Chromium; developers may point to a
@@ -177,5 +212,6 @@ if __name__ == '__main__':
         try:
             demo_regression(browser)
             connected_regression(browser)
+            llm_report_regression(browser)
         finally:
             browser.close()
