@@ -40,7 +40,13 @@ def sqlite_record(path: Path, table: str, key_column: str, value_column: str, ke
     try:
         with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True, timeout=2)) as db:
             db.execute("PRAGMA query_only=ON")
-            rows = db.execute(f'SELECT "{value_column}" FROM "{table}" WHERE "{key_column}"=? LIMIT 2', (key,)).fetchall()
+            # SQLite permits double-quoted unknown column names to fall back
+            # to string literals in an unqualified expression (DQS). Qualify
+            # both identifiers so a misconfigured schema fails closed.
+            rows = db.execute(
+                f'SELECT t."{value_column}" FROM "{table}" AS t WHERE t."{key_column}"=? LIMIT 2',
+                (key,),
+            ).fetchall()
             value = rows[0][0] == expected if len(rows)==1 else False if not rows else None
     except (sqlite3.Error, OSError):
         pass
