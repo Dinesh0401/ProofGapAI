@@ -12,5 +12,12 @@ jobs:
       - run: docker run -d --name proofgap -p 127.0.0.1:8000:8000 proofgap:test
       - run: curl --fail --retry 15 --retry-all-errors --retry-delay 2 http://127.0.0.1:8000/health
       - run: curl --fail http://127.0.0.1:8000/
+      - name: Verify authenticated assurance over HTTP inside the container
+        run: >-
+          docker run --rm --network none
+          -v "${{ github.workspace }}/scripts/agent_http_smoke.py:/tmp/agent_http_smoke.py:ro"
+          proofgap:test python /tmp/agent_http_smoke.py
       - if: always()
-        run: docker logs proofgap || true
+        run: |
+          docker logs proofgap || true
+          docker rm -f proofgap || true
