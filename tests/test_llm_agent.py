@@ -50,3 +50,16 @@ def test_step_limit_provider_failure_and_zero_budget():
     r=run_agent(worker(),budget=0)
     assert r["actual_completed"] and r["assessment"]["decision"]=="UNKNOWN"
     assert r["verification"]["spent"]==0
+
+def test_benchmark_keeps_errors_and_provenance():
+    from proofgap.llm_benchmark import run_trials,summarize
+    class TestProvider:
+        def describe(self):return {"kind":"test"}
+        def __call__(self,prompt,schema):return {"action":"invalid"}
+    rows=list(run_trials(lambda seed:TestProvider(),[42],["normal","wrong-record"]))
+    assert all(row["execution_mode"]=="injected-provider-test" for row in rows)
+    summary=summarize(rows)
+    assert summary["total_attempted"]==2 and summary["valid_final_claims"]==0
+    assert summary["no_valid_claim"]==2
+    with pytest.raises(ValueError):
+        list(run_trials(lambda seed:TestProvider(),[42],["normal"],execution_mode="live-ollama"))

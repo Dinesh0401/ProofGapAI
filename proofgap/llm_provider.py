@@ -40,6 +40,8 @@ class OllamaProvider:
         self.port=port
         self.timeout=timeout
         self.seed=seed
+        self.calls_attempted=0
+        self.calls_succeeded=0
 
     def _request(self,path,body=None):
         url=f"http://127.0.0.1:{self.port}{path}"
@@ -81,6 +83,7 @@ class OllamaProvider:
     def __call__(self,prompt,schema):
         if not isinstance(prompt,str) or len(prompt)>20000 or not isinstance(schema,dict):
             raise ValueError("Invalid bounded prompt or schema")
+        self.calls_attempted+=1
         result=self._request("/api/chat",{
             "model":self.model,"messages":[{"role":"user","content":prompt}],
             "format":schema,"stream":False,"options":{"seed":self.seed,"temperature":0,"num_predict":512},
@@ -96,6 +99,7 @@ class OllamaProvider:
             value=strict_json(message["content"])
             if type(value) is not dict:
                 raise ValueError("Expected object")
+            self.calls_succeeded+=1
             return value
         except (ValueError,RecursionError):
             raise ProviderError("Invalid structured model output") from None
