@@ -60,6 +60,7 @@
     $('connected-task-id').textContent = '';
     fields.replaceChildren();
     budget.replaceChildren();
+    budget.disabled = false;
     $('connect-submit').disabled = false;
     claimForm.querySelector('button').disabled = false;
     message('');
@@ -72,6 +73,12 @@
     demoMode.setAttribute('aria-pressed', String(!connected));
     connectedMode.setAttribute('aria-pressed', String(connected));
     if (!connected) clearConnection();
+    else if (!secureOrigin()) {
+      clearConnection();
+      tokenInput.disabled = true;
+      $('connect-submit').disabled = true;
+      message('Connect over HTTPS or localhost before entering an access token.', true);
+    }
   }
   demoMode.addEventListener('click', () => switchMode(false));
   connectedMode.addEventListener('click', () => switchMode(true));
@@ -261,6 +268,15 @@
       append(usage, 'strong', data.verification.spent + ' / ' + data.verification.budget + ' checks used');
       const attempted = data.verification.attempted;
       if (Array.isArray(attempted)) append(usage, 'span', attempted.length ? 'Inspected: ' + attempted.map(title).join(' → ') : 'No checks acquired');
+      if (data.verification.policy === 'operator-order') {
+        append(usage, 'span', 'Policy: fixed operator order (baseline)');
+      }
+      const reason = ({
+        'budget-exhausted': 'Check budget exhausted',
+        'all-checks-attempted': 'All configured checks attempted',
+        'decisions-determined': 'Both decisions established'
+      })[data.verification.stop_reason];
+      if (reason) append(usage, 'span', 'Stopped: ' + reason);
     }
 
     append(result, 'h3', 'Condition-level evidence');
@@ -275,6 +291,10 @@
       badge(row, ({verified:'Claim supported', disproved:'Claim contradicted', unknown:'Claim unresolved'})[claimState], claimState);
       badge(row, ({verified:'Condition met', disproved:'Condition not met', unknown:'Completion unresolved'})[completionState], completionState);
       evidenceSummary(card, data.raw_evidence.filter(observation => observation && observation.condition === claim.condition));
+      const inspection = data.verification?.checks?.find(check => check.condition === claim.condition);
+      if (inspection && typeof inspection.inspected_at === 'string') {
+        append(card, 'p', 'Inspected: ' + inspection.inspected_at);
+      }
     });
 
     const download = append(result, 'button', 'Download connected assurance report', 'download-connected');
