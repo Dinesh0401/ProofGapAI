@@ -2,7 +2,7 @@
 (() => {
   const get = id => document.getElementById(id);
   const button = get('audit-run'), scenario = get('audit-case');
-  const budget = get('audit-budget'), output = get('audit-results');
+  const budget = get('audit-budget'), output = get('audit-results'), history = get('audit-history');
   function add(parent, tag, text, css = '') {
     const el = document.createElement(tag);
     el.textContent = text;
@@ -12,11 +12,15 @@
   }
   function render(data) {
     output.replaceChildren();
+    if (data.history) add(output, 'p', 'History: ' + data.history.complete + ' independently labelled scripted audits; ' + data.history.excluded + ' incomplete audits excluded. Not live agent data.', 'history-note');
     const runs = add(output, 'div', '', 'audit-results-grid');
     for (const run of data.runs) {
       const card = add(runs, 'article', '', 'audit-card');
-      const adaptive = run.policy === 'adaptive-risk';
-      add(card, 'h3', adaptive ? 'Adaptive risk planner' : run.policy === 'protected-first' ? 'Protected accounts first' : 'Target accounts first');
+      const adaptive = ['adaptive-risk', 'history-risk', 'history-explore'].includes(run.policy);
+      const titles = {'adaptive-risk': 'Assumed risk planner', 'protected-first': 'Protected accounts first',
+        'targets-first': 'Target accounts first', 'history-risk': 'Learned risk planner',
+        'history-explore': 'Learned risk + exploration'};
+      add(card, 'h3', titles[run.policy]);
       if (adaptive) card.classList.add('adaptive-card');
       const verdict = run.assessment.decision;
       add(card, 'strong', verdict + ' · ' + run.spent + (run.spent === 1 ? ' read used' : ' reads used'), verdict);
@@ -32,12 +36,12 @@
       if (adaptive) {
         const details = add(card, 'details', '', 'audit-explanation');
         add(details, 'summary', 'Why were these batches checked?');
-        add(details, 'p', 'A hypothetical risk model prioritizes checks; only database observations determine the verdict.');
+        add(details, 'p', run.policy === 'adaptive-risk' ? 'A hypothetical risk model prioritizes checks; only database observations determine the verdict.' : 'Risk is learned from prior complete audits. Exploration sometimes checks a random unread batch. Only current observations determine the verdict.');
         const list = add(details, 'ol', '');
         for (const read of run.trace) {
           const risk = read.estimated_risk === null ? 'prior mismatch: coverage fallback' :
             'estimated risk ' + (100 * read.estimated_risk).toFixed(1) + '%';
-          add(list, 'li', read.ids[0] + '–' + read.ids.at(-1) + ' · ' + risk);
+          add(list, 'li', read.ids[0] + '–' + read.ids.at(-1) + ' · ' + risk + (read.selection === 'explore' ? ' · exploration' : ''));
         }
       }
       const a = run.assessment;
@@ -62,19 +66,20 @@
   }
   budget.addEventListener('input', reset);
   scenario.addEventListener('change', reset);
+  history.addEventListener('change', reset);
   button.addEventListener('click', async () => {
-    button.disabled = scenario.disabled = budget.disabled = true;
+    button.disabled = scenario.disabled = budget.disabled = history.disabled = true;
     output.textContent = 'Inspecting the committed snapshot…';
     try {
       const response = await fetch('/workspace/batch', {method:'POST',
         headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({scenario:scenario.value, budget:Number(budget.value)})});
+        body:JSON.stringify({scenario:scenario.value, budget:Number(budget.value), include_history:history.checked})});
       if (!response.ok) throw new Error();
       render(await response.json());
     } catch {
       output.textContent = 'Audit unavailable. Check the server and retry.';
     } finally {
-      button.disabled = scenario.disabled = budget.disabled = false;
+      button.disabled = scenario.disabled = budget.disabled = history.disabled = false;
     }
   });
 })();

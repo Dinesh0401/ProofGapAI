@@ -73,15 +73,18 @@ def inspect_batch(before, read_batch, *, targets, budget, policy, size=50, hypot
                 trace=trace, witnesses=witnesses, stop=stop, total_batches=len(batches))
 
 
-def run_demo(scenario="spillover", budget=12):
+def run_demo(scenario="spillover", budget=12, history=None):
     """Use the same committed SQLite state for every policy."""
     if scenario not in SCENARIOS or type(budget) is not int or not 0 <= budget <= 12:
         raise ValueError("Invalid demo settings")
     last = {"spillover": 501, "partial": 480}.get(scenario, 500)
+    policies = (*POLICIES, *HISTORY_POLICIES) if history is not None else POLICIES
     return {"scenario": scenario, "worker": "scripted", "targets": 500, "protected": 100,
+            "history": {"source": "scripted independent SQLite audits", "complete": history.complete,
+                        "excluded": history.excluded} if history is not None else None,
             "runs": compare_snapshot(set(range(1, last+1)),
                                      {501} if scenario == "restricted" else set(),
-                                     budget, POLICIES)}
+                                     budget, policies, history=history)}
 
 
 @contextmanager

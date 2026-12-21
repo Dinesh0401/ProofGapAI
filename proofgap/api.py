@@ -192,9 +192,12 @@ class BatchRequest(BaseModel):
     model_config = ConfigDict(extra='forbid')
     scenario: Literal['spillover', 'partial', 'clean', 'restricted'] = 'spillover'
     budget: int = Field(default=12, ge=0, le=12, strict=True)
+    include_history: bool = Field(default=False, strict=True)
 
 
 @app.post('/workspace/batch')
 def inspect_subscriptions(request: BatchRequest):
     from proofgap.batch import run_demo
-    return run_demo(request.scenario, request.budget)
+    from proofgap.history_benchmark import train_history
+    history = train_history() if request.include_history else None
+    return run_demo(request.scenario, request.budget, history=history)

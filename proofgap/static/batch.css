@@ -24,3 +24,7 @@
 .audit-explanation ol{padding-left:20px}
 .audit-explanation li{margin-block:6px}
 @media(max-width:980px){.audit-results-grid{grid-template-columns:1fr}}
+
+.audit-history-toggle{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:.9rem}
+.audit-history-toggle input{width:auto;accent-color:var(--accent)}
+.history-note{border-left:3px solid var(--accent);padding-left:12px}
