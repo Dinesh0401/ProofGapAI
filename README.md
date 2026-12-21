@@ -2,46 +2,66 @@
 
 **Independent assurance for AI agent completion claims.**
 
-Final-year research project: Counterexample-Guided Assurance of AI Agent Claims Under Partial Observability.
+Final-year research project: *Counterexample-Guided Assurance of AI Agent Claims Under Partial Observability.*
 
-## Why ProofGap?
+When an agent says a task is done, that statement is not proof. ProofGap AI inspects configured external evidence, reports whether the agent's claims match observed outcomes, and separately checks whether the required task conditions hold.
 
-An agent's success message is not proof of an external outcome. ProofGap investigates how independent, budget-aware evidence checks can support or contradict structured claims.
+## Try the product on your laptop
 
-## Current capabilities
-
-- Deterministic three-way verdicts: VERIFIED, DISPROVED, UNKNOWN.
-- Claim–evidence graphs and adaptive probe selection.
-- Local Python SDK for checking actual file contents against developer-owned contracts.
-- FastAPI assurance studio with an isolated scripted file/SQLite workflow and fault injection.
-- Synthetic paired benchmarks, baseline policies and reproducible CI workflows.
-
-## Run locally
+Python 3.12 is recommended. Run these commands in the repository root:
 
 ```sh
 git clone https://github.com/Dinesh0401/ProofGapAI.git
 cd ProofGapAI
 python -m pip install -r requirements-api.txt
+python -m scripts.showcase --scenario partial
+```
+
+Open **http://127.0.0.1:8000**. Use the connected-agent workspace, enter the temporary token printed in your own terminal, discover the configured task, and submit the agent's two success claims.
+
+The scripted worker creates a real file and SQLite state. ProofGap independently reads those artifacts. The partial case saves the file but leaves the record in the wrong state, so the expected outcome is **DISPROVED**. Stop the server with Ctrl+C, then run either of the following to demonstrate the other cases:
+
+```sh
+python -m scripts.showcase --scenario normal
+python -m scripts.showcase --scenario inaccessible
+```
+
+Normal: **VERIFIED**. Inaccessible: **UNKNOWN**, not a guess. Temporary evidence is removed when the process stops. Do not share the ephemeral token or use this launcher as a public server.
+
+To run the dashboard with local simulations and no connected task:
+
+```sh
 python -m uvicorn proofgap.api:app --host 127.0.0.1 --port 8000
 ```
 
-Open http://127.0.0.1:8000.
+## Connect an actual workflow
 
-## Integrate an existing workflow
+See [connected-agent quickstart](docs/connected-agent-quickstart.md) for authorized file, SQLite and exact GitHub CI-run checks, the Python client, authenticated task discovery and the framework-neutral runnable wrapper. The verifier is configured separately by the operator, not by the submitting agent.
 
-See [Python SDK guide](docs/local-sdk.md). Prepare a trusted expected-content contract before invoking your worker, then independently inspect the resulting files.
+- **Claim accuracy:** whether every submitted assertion agrees with admitted observations.
+- **Task completion:** whether every required task condition is true. A truthful failure report can have a verified claim and a disproved completion.
+- **UNKNOWN:** missing, unavailable or unresolved evidence. The checker does not infer success from missing logs.
+- **Budget:** optionally limit the number of independent read attempts. The connected API uses a fixed registry-order policy; the experimental adaptive planner is evaluated separately.
 
-## Tests
+## Research and reproducibility
+
+- [Controlled local workflow experiment and raw results](docs/local-workflow-benchmark.md)
+- [Focused literature comparison](docs/literature-comparison.md)
+- [Research positioning and next experiment](docs/research-positioning.md)
+- [Synthetic and held-out studies](docs/research-conclusions.md)
+- [CI and benchmark artifacts](https://github.com/Dinesh0401/ProofGapAI/actions)
+
+Run the regression suite and integration probes:
 
 ```sh
-python -m pip install pytest==8.3.5 networkx==3.4.2
+python -m pip install pytest==8.3.5 networkx==3.4.2 -r requirements-api.txt
 python -m pytest -q
+python scripts/agent_http_smoke.py
+python -m scripts.connected_demo
+python -m proofgap.workflow_benchmark --repeats 5 > local-workflow.csv
+python -m proofgap.workflow_benchmark --summarize local-workflow.csv
 ```
 
-[CI status and benchmark artifacts](https://github.com/Dinesh0401/ProofGapAI/actions)
+## Scope and limitations
 
-## Research boundaries
-
-VERIFIED is conditional on the specified evidence model. DISPROVED requires an authoritative uncontested contradiction. Missing or conflicting evidence remains UNKNOWN.
-
-The studio uses a scripted worker, not a live LLM. External service integrations, production security, user validation and research novelty remain unverified. File checks establish content at inspection time, not causal authorship. Never commit credentials or personal records.
+This is a research prototype, not a production or multi-tenant assurance service. The controlled demos use a scripted worker, not live LLM execution. Connected verification establishes configured conditions at inspection time only; it cannot prove causal authorship, transient effects or freshness without stronger evidence. Benchmark results are limited to the tested cases, and DA-CAV does not consistently outperform the strongest baselines. Worldwide novelty, patentability, real-agent effectiveness, public deployment and production security remain unverified. Never commit secrets or personal records.
