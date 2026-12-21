@@ -1,0 +1,23 @@
+name: Connected workflow benchmark
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  local-workflow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run paired local-state experiments
+        run: |
+          python -m proofgap.workflow_benchmark --repeats 5 > local-workflow.csv
+          python -m proofgap.workflow_benchmark --summarize local-workflow.csv | tee local-workflow-summary.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: local-workflow-benchmark
+          path: |
+            local-workflow.csv
+            local-workflow-summary.txt
