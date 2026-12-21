@@ -186,3 +186,15 @@ def assure_agent(event: AssuranceEvent, authorization: Annotated[str | None, Hea
     except ValueError:
         raise HTTPException(422,'Invalid claims')
     return {'task_id':event.task_id,'scope':'Configured conditions at inspection time',**result}
+
+
+class BatchRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    scenario: Literal['spillover', 'partial', 'clean', 'restricted'] = 'spillover'
+    budget: int = Field(default=12, ge=0, le=12, strict=True)
+
+
+@app.post('/workspace/batch')
+def inspect_subscriptions(request: BatchRequest):
+    from proofgap.batch import run_demo
+    return run_demo(request.scenario, request.budget)

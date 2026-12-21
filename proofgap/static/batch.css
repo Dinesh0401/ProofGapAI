@@ -1,0 +1,18 @@
+.batch{border:1px solid var(--line);border-radius:22px;margin-bottom:22px;background:var(--surface)}
+.batch small{color:var(--accent);letter-spacing:.1em}
+.batch h2{margin:10px 0;font-size:clamp(20px,2vw,30px)}
+.batch-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.batch-head button{width:auto;padding-inline:28px}
+.audit-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
+.audit-options label{display:block}
+.audit-options input,.audit-options select{display:block;width:100%;margin-top:10px;accent-color:var(--accent)}
+.audit-card{background:#111116;padding:18px;border:1px solid var(--line);border-radius:14px}
+.audit-card h3{margin:0 0 12px}
+.audit-strip{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-top:14px}
+.audit-strip span{background:#252530;border-radius:4px;text-align:center;padding:6px 0}
+.audit-strip .match,.batch .VERIFIED{color:#8de5bc}
+.audit-strip .violation,.batch .DISPROVED{color:#ff9aab}
+.audit-strip .unavailable,.batch .UNKNOWN{color:#f2c777}
+.audit-strip .match{background:#17352e}
+.audit-strip .violation{background:#562731}
+@media(max-width:760px){.audit-options{grid-template-columns:1fr}.audit-card{padding:12px}.batch{padding:16px}}

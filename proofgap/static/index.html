@@ -12,6 +12,8 @@
   <script src="/static/workspace.js" defer></script>
   <script src="/static/connected.js" defer></script>
   <script src="/static/llm-report.js" defer></script>
+  <script src="/static/batch.js" defer></script>
+  <link rel="stylesheet" href="/static/batch.css">
 </head>
 <body class="studio">
 <main id="overview">
@@ -31,6 +33,23 @@
   </nav>
 
   <div id="local-panel">
+    <section class="batch panel">
+      <div class="batch-head"><div><small>SUBSCRIPTION AUDIT · SCRIPTED SQLITE DEMO</small>
+      <h2>Did the agent change anyone else’s account?</h2>
+      <p>Agent claim: “I activated accounts 1–500 and left 501–600 unchanged.”</p></div>
+      <button id="audit-run" type="button">Run audit</button></div>
+      <div class="audit-options">
+        <label>Worker scenario<select id="audit-case">
+          <option value="spillover">One extra activation</option>
+          <option value="partial">20 activations missed</option>
+          <option value="restricted">One batch inaccessible</option>
+          <option value="clean">Correct update</option>
+        </select></label>
+        <label>Read budget per policy · <output id="audit-number">12</output> of 12
+          <input id="audit-budget" type="range" min="0" max="12" value="12"></label>
+      </div>
+      <div id="audit-results" aria-live="polite">Each check reads up to 50 IDs. Compare both orders on the same database snapshot.</div>
+    </section>
     <div class="workspace-grid workspace">
       <section id="execution" class="panel">
         <h2>Try a task</h2>
