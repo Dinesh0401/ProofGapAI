@@ -22,12 +22,29 @@ class Assessment:
     unresolved: tuple[str, ...]
 
 
+def is_decisive_observation(observation: Observation) -> bool:
+    """Only explicit booleans from a named, explicitly authorized source count.
+
+    Python dataclass annotations are not runtime validation. In particular,
+    integers compare equal to booleans, and nonempty strings are truthy.
+    Reject both rather than treating malformed SDK data as proof.
+    """
+    return (
+        isinstance(observation, Observation)
+        and observation.authoritative is True
+        and isinstance(observation.source, str)
+        and bool(observation.source.strip())
+        and type(observation.satisfied) is bool
+    )
+
+
 def assess(conditions: list[str], observations: list[Observation]) -> Assessment:
-    if not conditions or len(set(conditions)) != len(conditions) or any(not c.strip() for c in conditions):
+    if (not conditions or any(not isinstance(c, str) or not c.strip() for c in conditions)
+            or len(set(conditions)) != len(conditions)):
         raise ValueError('Conditions must be nonempty and unique')
     supported, contradicted, unresolved = [], [], []
     for condition in conditions:
-        values = {o.satisfied for o in observations if o.condition == condition and o.authoritative and o.source.strip() and o.satisfied is not None}
+        values = {o.satisfied for o in observations if is_decisive_observation(o) and o.condition == condition}
         if values == {True}:
             supported.append(condition)
         elif values == {False}:

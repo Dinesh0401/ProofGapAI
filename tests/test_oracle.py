@@ -20,3 +20,10 @@ def test_abstain():
 
 def test_unauthorized():
     assert optimal(('a',),(World(frozenset(),1),),(Probe('a',('a',),1),),2,10)==(10,None)
+
+
+@pytest.mark.parametrize("authority", ["false", "true", 1, None])
+def test_oracle_respects_explicit_boolean_authorization(authority):
+    worlds = (World(frozenset(), 1.),)
+    probes = (Probe("a", ("a",), 1, authority),)
+    assert optimal(("a",), worlds, probes, 2, 10) == (10, None)

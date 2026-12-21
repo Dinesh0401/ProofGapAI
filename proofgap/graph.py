@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 import networkx as nx
-from proofgap.engine import Observation, assess
+from proofgap.engine import Observation, assess, is_decisive_observation
 
 @dataclass(frozen=True)
 class Evidence:
@@ -31,7 +31,10 @@ def build_graph(conditions: list[str], evidence: list[Evidence]) -> nx.DiGraph:
             raise ValueError('Evidence references an unknown condition')
         seen.add(item.evidence_id)
         node = ('evidence', item.evidence_id)
-        graph.add_node(node, kind='evidence', source=o.source, observed_at=item.observed_at.isoformat(), authoritative=o.authoritative, satisfied=o.satisfied)
-        relation = 'unresolved' if not o.authoritative or not o.source.strip() or o.satisfied is None else 'supports' if o.satisfied else 'contradicts'
+        admitted = is_decisive_observation(o)
+        graph.add_node(node, kind='evidence', source=o.source, observed_at=item.observed_at.isoformat(),
+                       authoritative=o.authoritative is True, satisfied=o.satisfied if type(o.satisfied) is bool else None,
+                       admitted=admitted)
+        relation = 'unresolved' if not admitted else 'supports' if o.satisfied else 'contradicts'
         graph.add_edge(node, ('condition', o.condition), relation=relation)
     return graph

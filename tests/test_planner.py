@@ -35,3 +35,11 @@ def test_wrong_condition():
 def test_invalid_cost(cost):
     with pytest.raises(ValueError):
         verify(['a'], [Action('a','a',cost,.1,True)], 1, read)
+
+
+@pytest.mark.parametrize("authority", ["false", "true", 1, None])
+def test_action_requires_explicit_boolean_authorization(authority):
+    run = verify(["a"], [Action("a", "a", 1, 1., authority)], 1,
+                 lambda _: pytest.fail("Unauthorized action was executed"))
+    assert run.spent == 0
+    assert run.assessment.decision == Decision.UNKNOWN

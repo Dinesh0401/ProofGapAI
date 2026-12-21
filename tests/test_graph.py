@@ -34,3 +34,12 @@ def test_unknown_condition():
 def test_untrusted_evidence():
     g = build_graph(['a'], [evidence('1', True, authoritative=False)])
     assert g.edges[('evidence', '1'), ('condition', 'a')]['relation'] == 'unresolved'
+
+
+@pytest.mark.parametrize(("value", "authority"), [(1, True), (0, True), (True, "false"), (False, 1)])
+def test_malformed_observation_cannot_create_decisive_edge(value, authority):
+    item = evidence("invalid", value, authoritative=authority)
+    graph = build_graph(["a"], [item])
+    assert graph.nodes["claim"]["status"] == "UNKNOWN"
+    assert graph.nodes[("evidence", "invalid")]["admitted"] is False
+    assert graph.edges[("evidence", "invalid"), ("condition", "a")]["relation"] == "unresolved"

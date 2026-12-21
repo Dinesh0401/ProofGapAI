@@ -28,3 +28,12 @@ def test_prior_mismatch():
 def test_unauthorized():
     run = adaptive_verify(['a','b'], [Probe('a',('a',),1)], W, 1, lambda p: pytest.fail('Unauthorized'))
     assert run.spent == 0
+
+
+@pytest.mark.parametrize("authority", ["false", "true", 1, None])
+def test_probe_requires_explicit_boolean_authorization(authority):
+    probe = Probe("a", ("a",), 1, authority)
+    run = adaptive_verify(["a", "b"], [probe], W, 1,
+                          lambda _: pytest.fail("Unauthorized probe was executed"))
+    assert run.spent == 0
+    assert run.assessment.decision == Decision.UNKNOWN

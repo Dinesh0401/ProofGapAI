@@ -24,7 +24,7 @@ def optimal(conditions: tuple[str,...], worlds: tuple[World,...],
         best=(penalty,None)
         for i in remaining:
             p=probes[i]
-            if not p.authorized or p.cost>b or set(p.conditions)<=known:
+            if p.authorized is not True or p.cost>b or set(p.conditions)<=known:
                 continue
             covered=known.union(p.conditions)
             success=sum(w.weight for w in compatible if not w.failed.intersection(p.conditions))/mass

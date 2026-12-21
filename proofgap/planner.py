@@ -35,7 +35,7 @@ def verify(conditions: list[str], actions: list[Action], budget: int,
     attempted = []
     remaining = sorted(actions, key=lambda a: (-a.risk / a.cost, a.cost, a.id))
     while result.decision == Decision.UNKNOWN:
-        eligible = [a for a in remaining if a.authorized and a.condition in result.unresolved and a.cost <= budget - spent]
+        eligible = [a for a in remaining if a.authorized is True and a.condition in result.unresolved and a.cost <= budget - spent]
         if not eligible:
             break
         action = eligible[0]

@@ -37,7 +37,7 @@ def adaptive_verify(conditions: list[str], probes: list[Probe], worlds: tuple[Wo
     spent = 0
     remaining = list(probes)
     while result.decision == Decision.UNKNOWN:
-        eligible = [p for p in remaining if p.authorized and p.cost <= budget-spent and set(p.conditions).intersection(result.unresolved)]
+        eligible = [p for p in remaining if p.authorized is True and p.cost <= budget-spent and set(p.conditions).intersection(result.unresolved)]
         if not eligible:
             break
         def score(p):
