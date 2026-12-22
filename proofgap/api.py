@@ -201,3 +201,48 @@ def inspect_subscriptions(request: BatchRequest):
     from proofgap.history_benchmark import train_history
     history = train_history() if request.include_history else None
     return run_demo(request.scenario, request.budget, history=history)
+
+
+
+# Authenticated lifecycle telemetry. These events are not assurance evidence.
+from proofgap.monitor import append_event, inspect_run
+
+class AgentLifecycleEvent(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    run_id: Name
+    sequence: int = Field(ge=0, strict=True)
+    event_type: Literal['started','tool_started','tool_completed','claim_emitted','finished','failed']
+    tool_name: Name | None = None
+
+
+def configured_monitor_db():
+    path = os.environ.get('PROOFGAP_MONITOR_DB')
+    if not path:
+        raise HTTPException(503, 'Agent monitoring not configured')
+    return Path(path)
+
+
+@app.post('/agent/events')
+def ingest_agent_event(event: AgentLifecycleEvent,
+                       authorization: Annotated[str | None, Header()] = None):
+    authenticate_agent(authorization)
+    task_id = configured_task_id()
+    try:
+        result = append_event(configured_monitor_db(), task_id=task_id,
+                              run_id=event.run_id, sequence=event.sequence,
+                              event_type=event.event_type, tool_name=event.tool_name)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
+    except OSError:
+        raise HTTPException(503, 'Monitoring store unavailable')
+    return {**result, 'telemetry_is_evidence': False}
+
+
+@app.get('/agent/runs/{run_id}')
+def get_agent_run(run_id: str, authorization: Annotated[str | None, Header()] = None):
+    authenticate_agent(authorization)
+    task_id = configured_task_id()
+    try:
+        return inspect_run(configured_monitor_db(), task_id=task_id, run_id=run_id)
+    except OSError:
+        raise HTTPException(503, 'Monitoring store unavailable')
