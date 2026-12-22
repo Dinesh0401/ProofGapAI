@@ -130,3 +130,7 @@ python -m proofgap.history_benchmark --output history-benchmark.csv
 The experiment compares learned and hand-designed policies across three
 separate training/test seed pairs and preserves raw results in CI.
 It does not demonstrate general superiority and is not live-agent data.
+
+## Monitor an agent run
+
+The authenticated lifecycle API records ordered start/tool/claim/finish events and flags runs with no recent event as stalled. It is operational telemetry, not proof that a tool succeeded or that a task completed. Configure `PROOFGAP_MONITOR_DB` and see [agent lifecycle monitoring](docs/agent-lifecycle-monitoring.md) for the event contract and trust boundary.
