@@ -31,6 +31,7 @@ def showcase_environment(scenario):
                 "PROOFGAP_EXPECTED_SHA256": sha256(REPORT).hexdigest(),
                 "PROOFGAP_TASK_ID": TASK_ID,
                 "PROOFGAP_AGENT_TOKEN": token,
+                "PROOFGAP_MONITOR_DB": str(root / "agent-events.sqlite3"),
                 "PROOFGAP_SQLITE_PATH": str(root / "records.db"),
                 "PROOFGAP_SQLITE_TABLE": "deliveries",
                 "PROOFGAP_SQLITE_KEY_COLUMN": "id",
