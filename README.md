@@ -2,7 +2,7 @@
 
 **Independent assurance for AI agent completion claims.**
 
-Final-year research project: *Counterexample-Guided Assurance of AI Agent Claims Under Partial Observability.*
+Final-year research project: *Counterexample-Guided Assurance of AI Agent Claims Under Partial Observability.* 
 
 When an agent says a task is done, that statement is not proof. ProofGap AI inspects configured external evidence, reports whether the agent's claims match observed outcomes, and separately checks whether the required task conditions hold.
 
