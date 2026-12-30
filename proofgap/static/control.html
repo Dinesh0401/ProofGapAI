@@ -25,6 +25,9 @@
         <button type="button" class="nav-item" data-view="gate">
           <span class="nav-dot"></span>Verification Gate
         </button>
+        <button type="button" class="nav-item" data-view="hybrid">
+          <span class="nav-dot"></span>Jev + ProofGap Hybrid
+        </button>
         <button type="button" class="nav-item" data-view="runs">
           <span class="nav-dot"></span>Runs &amp; Ledger
         </button>
@@ -218,6 +221,62 @@
             </div>
           </section>
         </div>
+      </section>
+
+      <!-- HYBRID JEV + PROOFGAP VIEW -->
+      <section class="view" id="view-hybrid">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <small>DUAL-LAYER ASSURANCE · ACCEPT WHEN CONFIDENT, VERIFY REAL STATE</small>
+              <h2>Jev-Style Trace Judge vs. ProofGap Deterministic Gate</h2>
+            </div>
+            <div class="topbar-actions">
+              <button type="button" class="btn secondary sm" id="btn-hybrid-sweep">Run 5-Scenario Benchmark</button>
+              <button type="button" class="btn primary sm" id="btn-hybrid-run">Run Side-by-Side →</button>
+            </div>
+          </div>
+          <div class="hybrid-controls">
+            <label>
+              <span>Scenario</span>
+              <select id="hybrid-scenario">
+                <option value="spillover">VIP blast-radius spillover (watch Trace get FOOLED!)</option>
+                <option value="clean">Clean rollout</option>
+                <option value="partial">Silent partial failure (1 retry in logs)</option>
+                <option value="inaccessible">Unavailable read replica (timeout)</option>
+                <option value="honest_failure">Honest failure report</option>
+              </select>
+            </label>
+            <label>
+              <span>Confidence Escalation Threshold · <output id="hybrid-thresh-out">85%</output></span>
+              <input type="range" id="hybrid-threshold" min="50" max="99" value="85">
+            </label>
+          </div>
+          <div id="hybrid-arena" class="mt-12">
+            <div class="empty-state">
+              <span class="empty-glyph">⇄</span>
+              <h3>Compare Layer 1 (Trace) vs. Layer 2 (Real State)</h3>
+              <p>Click <strong>Run Side-by-Side →</strong> on <em>VIP blast-radius spillover</em> to watch a confident trace judge get fooled by clean HTTP 200 logs while ProofGap opens the real SQLite DB and blocks it in 1 read.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" id="hybrid-sweep-card" hidden>
+          <div class="card-head">
+            <div>
+              <small>5-SCENARIO DUAL-LAYER CONFUSION TABLE</small>
+              <h2 id="hybrid-sweep-title">Benchmark Results</h2>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Scenario</th><th>Trace Verdict</th><th>P(ok) / Conf</th><th>Routing</th><th>ProofGap Gate</th><th>Reads</th><th>Outcome</th></tr>
+              </thead>
+              <tbody id="hybrid-sweep-body"></tbody>
+            </table>
+          </div>
+        </section>
       </section>
 
       <!-- RUNS & LEDGER VIEW -->
