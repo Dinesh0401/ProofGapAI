@@ -1,0 +1,15 @@
+services:
+  proofgap:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - PROOFGAP_DATA_DIR=/data
+      # Set a strong secret (>=24 chars) to enable multi-tenant project creation:
+      # - PROOFGAP_ADMIN_KEY=replace-with-random-secret
+    volumes:
+      - proofgap_data:/data
+    restart: unless-stopped
+
+volumes:
+  proofgap_data:
