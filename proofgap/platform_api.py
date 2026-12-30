@@ -18,6 +18,7 @@ import uuid
 from fastapi import APIRouter, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 
+from proofgap.devops_gate import DEVOPS_SCENARIOS, ensure_devops_seeded, run_devops_showcase
 from proofgap.gate import build_check_callable, evaluate_contract
 from proofgap.receipts import ReceiptSigner, verify_receipt
 from proofgap.sandbox import (
@@ -27,6 +28,7 @@ from proofgap.sandbox import (
     run_showcase_comparison,
 )
 from proofgap.store import PlatformStore
+from proofgap.webhooks import dispatch_webhook
 
 router = APIRouter(prefix="/v1", tags=["platform-v1"])
 
@@ -99,6 +101,13 @@ class ShowcaseRunRequest(BaseModel):
     policy: Literal["adaptive-risk", "protected-first", "targets-first", "random"] = "adaptive-risk"
     agent_name: Name = "billing-agent-v2"
     model_name: Name = "ollama/qwen2.5:1.5b (demo)"
+
+
+class DevOpsRunRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    scenario: Literal["clean_patch", "secret_spillover", "missing_fix", "ci_unavailable"] = "secret_spillover"
+    agent_name: Name = "coding-agent-v1"
+    model_name: Name = "ollama/qwen2.5-coder (demo)"
 
 
 class VerifyReceiptRequest(BaseModel):
@@ -180,16 +189,22 @@ def verify_receipt_endpoint(request: VerifyReceiptRequest):
 
 @router.get("/overview")
 def get_overview():
-    """Dashboard overview for the default showcase workspace."""
+    """Dashboard overview for the default showcase workspaces."""
     store = get_store()
     project = ensure_showcase_seeded(store)
+    devops_project = ensure_devops_seeded(store)
     analytics = store.analytics()
     integrity = store.verify_ledger_integrity()
     runs = store.list_verifications(limit=25)
-    contracts = store.list_contracts(project["id"], latest_only=True)
+    contracts = (
+        store.list_contracts(project["id"], latest_only=True)
+        + store.list_contracts(devops_project["id"], latest_only=True)
+    )
     return {
         "project": project,
+        "devops_project": devops_project,
         "scenarios": SCENARIOS,
+        "devops_scenarios": DEVOPS_SCENARIOS,
         "analytics": analytics,
         "integrity": integrity,
         "contracts": contracts,
@@ -212,6 +227,22 @@ def showcase_run(request: ShowcaseRunRequest):
             scenario=request.scenario,
             budget=request.budget,
             policy=request.policy,
+            agent_name=request.agent_name,
+            model_name=request.model_name,
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+    return record
+
+
+@router.post("/showcase/devops/run")
+def showcase_devops_run(request: DevOpsRunRequest):
+    """Run a live DevOps / coding-agent file-integrity & blast-radius gate."""
+    store = get_store()
+    try:
+        record = run_devops_showcase(
+            store,
+            scenario=request.scenario,
             agent_name=request.agent_name,
             model_name=request.model_name,
         )
