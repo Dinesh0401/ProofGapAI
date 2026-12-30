@@ -324,6 +324,7 @@
     renderIntegrity(data.integrity);
     renderKPIs(data.analytics);
     renderOverviewRuns(data.recent_runs);
+    renderChainStrip(data.recent_runs);
     renderContracts(data.contracts);
     renderModels(data.analytics.leaderboard);
     if (data.recent_runs.length && !state.latestRecord) {
@@ -414,7 +415,6 @@
   async function loadRunsTable(filter = "") {
     const qs = filter ? `?gate_action=${encodeURIComponent(filter)}&limit=100` : "?limit=100";
     const data = await api(`/v1/runs${qs}`);
-    renderChainStrip(data.runs);
     const tbody = $("#runs-table-body");
     if (!data.runs.length) {
       tbody.innerHTML = `<tr><td colspan="9" class="empty-cell">No runs match this filter.</td></tr>`;

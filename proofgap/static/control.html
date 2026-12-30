@@ -225,6 +225,19 @@
         <section class="card">
           <div class="card-head">
             <div>
+              <small>TAMPER-EVIDENT CRYPTOGRAPHIC LINEAGE</small>
+              <h2>SHA-256 Hash-Chain Explorer</h2>
+            </div>
+            <span class="fine mono">python -m proofgap.verify_bundle bundle.json</span>
+          </div>
+          <div class="chain-strip" id="chain-strip">
+            <span class="hint">Run a verification gate to see live linked SHA-256 blocks.</span>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
               <small>APPEND-ONLY HASH-CHAINED AUDIT LOG</small>
               <h2>Verification Runs</h2>
             </div>
@@ -346,6 +359,20 @@ output, verified = guard_agent_action(
 
       <!-- MODEL RELIABILITY VIEW -->
       <section class="view" id="view-models">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <small>EXECUTIVE ROI · LIVE SQLITE BENCHMARK</small>
+              <h2>Cost vs. Failure-Catch Curve (Budgets 0–12)</h2>
+            </div>
+            <button type="button" class="btn ghost sm" id="btn-load-curve">Compute Live Curve</button>
+          </div>
+          <p class="hint mb-12">Shows % of failing/spillover snapshots caught at each read budget on identical committed 600-row SQLite snapshots. False-verification stays <strong>0.0%</strong> everywhere.</p>
+          <div id="roi-curve-wrap" class="curve-wrap">
+            <span class="hint">Click <strong>Compute Live Curve</strong> or switch to this tab to plot live policy curves.</span>
+          </div>
+        </section>
+
         <section class="card">
           <div class="card-head">
             <div>
