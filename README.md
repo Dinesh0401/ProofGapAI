@@ -49,14 +49,38 @@ output, verified = guard_agent_action(
 # Raises GateBlockedError on BLOCK or ESCALATE. Returns Ed25519 receipt on ALLOW.
 ```
 
+### Connect via MCP (Claude Desktop / Cursor / Antigravity)
+
+Zero extra dependencies — add this to your MCP config:
+
+```json
+{
+  "mcpServers": {
+    "proofgap-ai": {
+      "command": "python",
+      "args": ["-m", "proofgap.mcp_server"]
+    }
+  }
+}
+```
+
+### Run a real free LLM agent through the gate
+
+Works \$0 with **Ollama** (local), **Gemini API free tier** (`GEMINI_API_KEY`), or any OpenAI-compatible free endpoint (Groq / OpenRouter):
+
+```sh
+python -m scripts.run_live_llm_gate --provider ollama --model qwen2.5:1.5b
+```
+
 Key production endpoints (`/v1/*`):
 - `GET /v1/keys/public` — active Ed25519 public key for offline receipt verification
 - `POST /v1/receipts/verify` — stateless cryptographic verification of any Proof Receipt
+- `POST /v1/showcase/run` & `POST /v1/showcase/devops/run` — live **SaaS Billing Ops** & **DevOps Code Gate** sandboxes
 - `POST /v1/projects`, `POST /v1/projects/{id}/keys` — multi-tenant workspaces & SHA-256 hashed scoped API keys (`admin` / `agent` / `auditor`)
 - `GET|POST /v1/contracts` — immutable versioned contracts (postconditions + protected invariants)
 - `POST /v1/verifications` — execute policy gate (`ALLOW` / `BLOCK` / `ESCALATE`) with replay protection and signed receipt
 - `GET /v1/audit/integrity` & `GET /v1/audit/export` — verify or export the hash-chained audit ledger
-- `GET|POST /v1/webhooks` — register gate event webhooks
+- `GET|POST /v1/webhooks` — register HMAC-SHA256 signed gate event webhooks (`proofgap/webhooks.py`)
 
 The original **Classic Assurance Studio** remains available at **http://127.0.0.1:8000/** for research demos and connected single-task verification.
 
