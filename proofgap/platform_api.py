@@ -18,9 +18,10 @@ import uuid
 from fastapi import APIRouter, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 
+from proofgap.budget_curve import compute_budget_curve
 from proofgap.devops_gate import DEVOPS_SCENARIOS, ensure_devops_seeded, run_devops_showcase
-from proofgap.gate import build_check_callable, evaluate_contract
-from proofgap.receipts import ReceiptSigner, verify_receipt
+from proofgap.gate import build_check_callable, evaluate_contract, validate_connector_spec
+from proofgap.receipts import verify_receipt
 from proofgap.sandbox import (
     SCENARIOS,
     ensure_showcase_seeded,
@@ -28,7 +29,7 @@ from proofgap.sandbox import (
     run_showcase_comparison,
 )
 from proofgap.store import PlatformStore
-from proofgap.webhooks import dispatch_webhook
+from proofgap.webhooks import dispatch_webhook, is_safe_webhook_url
 
 router = APIRouter(prefix="/v1", tags=["platform-v1"])
 
@@ -48,6 +49,7 @@ def get_store() -> PlatformStore:
     if store is None:
         store = PlatformStore(Path(resolved))
         ensure_showcase_seeded(store)
+        ensure_devops_seeded(store)
         _store_cache[resolved] = store
     return store
 
@@ -303,6 +305,12 @@ def audit_export():
     }
 
 
+@router.get("/analytics/budget-curve")
+def analytics_budget_curve():
+    """Return live Cost-vs-Risk curve comparing policies on real SQLite snapshots."""
+    return compute_budget_curve()
+
+
 # ---------- Multi-Tenant Operator & Agent API ----------
 
 @router.post("/projects")
@@ -355,10 +363,15 @@ def list_contracts(
     store = get_store()
     if authorization:
         caller = _require_key(authorization)
-        project_id = caller["project_id"]
+        contracts = store.list_contracts(caller["project_id"], latest_only=latest_only)
     else:
-        project_id = ensure_showcase_seeded(store)["id"]
-    return {"contracts": store.list_contracts(project_id, latest_only=latest_only)}
+        billing_id = ensure_showcase_seeded(store)["id"]
+        devops_id = ensure_devops_seeded(store)["id"]
+        contracts = (
+            store.list_contracts(billing_id, latest_only=latest_only)
+            + store.list_contracts(devops_id, latest_only=latest_only)
+        )
+    return {"contracts": contracts}
 
 
 @router.post("/contracts")
@@ -371,6 +384,13 @@ def create_contract(
     inv_names = [r.name for r in request.invariants]
     if len(set(post_names + inv_names)) != len(post_names + inv_names):
         raise HTTPException(422, "Condition names must be unique across contract")
+
+    # Validate connector paths/URLs strictly at contract creation (fail-closed).
+    try:
+        for rule in (*request.postconditions, *request.invariants):
+            validate_connector_spec(rule.model_dump())
+    except ValueError as exc:
+        raise HTTPException(422, f"Unsafe or invalid connector spec: {exc}")
 
     policy = {
         "domain": "custom",
@@ -432,7 +452,7 @@ def verify_with_contract(
         budget=budget,
     )
     try:
-        return store.record_verification(
+        record = store.record_verification(
             project_id=caller["project_id"],
             contract=contract,
             run_id=run_id,
@@ -447,6 +467,25 @@ def verify_with_contract(
             raise HTTPException(409, f"Duplicate run_id '{run_id}' rejected (replay protection)")
         raise
 
+    # Fire matching HMAC-SHA256 webhooks fail-safely and audit every delivery.
+    deliveries = []
+    event_name = record["gate_action"]
+    for hook in store.get_dispatchable_webhooks(caller["project_id"], event_name):
+        outcome = dispatch_webhook(hook["url"], hook["secret"], event_name, record)
+        deliveries.append(
+            store.record_webhook_delivery(
+                webhook_id=hook["id"],
+                project_id=caller["project_id"],
+                verification_id=record["id"],
+                event=event_name,
+                delivered=bool(outcome["delivered"]),
+                status_code=outcome["status_code"],
+                error=outcome["error"],
+            )
+        )
+    record["webhook_deliveries"] = deliveries
+    return record
+
 
 @router.post("/webhooks")
 def create_webhook(
@@ -454,8 +493,8 @@ def create_webhook(
     authorization: Annotated[str | None, Header()] = None,
 ):
     caller = _require_key(authorization, roles=("admin",))
-    if not request.url.startswith(("https://", "http://127.0.0.1", "http://localhost")):
-        raise HTTPException(422, "Webhook URL must use HTTPS (or loopback HTTP)")
+    if not is_safe_webhook_url(request.url):
+        raise HTTPException(422, "Webhook URL failed SSRF safety check (use HTTPS or loopback HTTP)")
     store = get_store()
     return store.create_webhook(
         caller["project_id"], request.url, list(request.events), request.secret
@@ -467,3 +506,13 @@ def list_webhooks(authorization: Annotated[str | None, Header()] = None):
     caller = _require_key(authorization, roles=("admin", "auditor"))
     store = get_store()
     return {"webhooks": store.list_webhooks(caller["project_id"])}
+
+
+@router.get("/webhooks/deliveries")
+def list_webhook_deliveries(
+    limit: int = Query(default=50, ge=1, le=200),
+    authorization: Annotated[str | None, Header()] = None,
+):
+    caller = _require_key(authorization, roles=("admin", "auditor"))
+    store = get_store()
+    return {"deliveries": store.list_webhook_deliveries(caller["project_id"], limit=limit)}
