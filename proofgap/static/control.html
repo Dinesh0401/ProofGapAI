@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ProofGap AI — Verification Control Plane</title>
+  <link rel="stylesheet" href="/static/control.css">
+  <script src="/static/control.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Control plane navigation">
+      <a class="brand" href="/control">
+        <span class="brand-mark" aria-hidden="true">◈</span>
+        <span>
+          <strong>ProofGap AI</strong>
+          <small>CONTROL PLANE · V1</small>
+        </span>
+      </a>
+
+      <nav class="nav">
+        <button type="button" class="nav-item active" data-view="overview">
+          <span class="nav-dot"></span>Overview
+        </button>
+        <button type="button" class="nav-item" data-view="gate">
+          <span class="nav-dot"></span>Verification Gate
+        </button>
+        <button type="button" class="nav-item" data-view="runs">
+          <span class="nav-dot"></span>Runs &amp; Ledger
+        </button>
+        <button type="button" class="nav-item" data-view="contracts">
+          <span class="nav-dot"></span>Contracts &amp; Invariants
+        </button>
+        <button type="button" class="nav-item" data-view="verifier">
+          <span class="nav-dot"></span>Receipt Verifier
+        </button>
+        <button type="button" class="nav-item" data-view="models">
+          <span class="nav-dot"></span>Model Reliability
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="chain-pill" id="sidebar-chain-status">
+          <span class="status-led"></span>
+          <span>Checking ledger…</span>
+        </div>
+        <div class="key-meta">
+          <span>Signing Key (Ed25519)</span>
+          <code id="sidebar-key-id">—</code>
+        </div>
+        <a class="classic-link" href="/">← Open Classic Lab</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <span class="eyebrow" id="page-eyebrow">WORKSPACE · SAAS BILLING OPS</span>
+          <h1 id="page-title">Verification Control Plane</h1>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn ghost" id="btn-export-bundle">Export Audit Bundle</button>
+          <button type="button" class="btn secondary" id="btn-run-sweep">Run Comparison Sweep</button>
+          <button type="button" class="btn primary" id="btn-quick-spillover">Run Spillover Gate →</button>
+        </div>
+      </header>
+
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+      <!-- OVERVIEW VIEW -->
+      <section class="view active" id="view-overview">
+        <div class="integrity-banner" id="integrity-banner">
+          <div>
+            <strong id="integrity-headline">Verifying SHA-256 hash chain…</strong>
+            <p id="integrity-detail">Checking every Ed25519 receipt signature from genesis to tip.</p>
+          </div>
+          <button type="button" class="btn ghost sm" id="btn-recheck-integrity">Re-verify Chain</button>
+        </div>
+
+        <div class="kpi-grid" id="kpi-grid">
+          <article class="kpi-card"><small>TOTAL RUNS</small><strong id="kpi-total">0</strong><span>Hash-chained receipts</span></article>
+          <article class="kpi-card allow"><small>ALLOWED</small><strong id="kpi-allow">0</strong><span>Verified &amp; clean</span></article>
+          <article class="kpi-card block"><small>BLOCKED</small><strong id="kpi-block">0</strong><span id="kpi-false-sub">0 false claims caught</span></article>
+          <article class="kpi-card escalate"><small>ESCALATED</small><strong id="kpi-escalate">0</strong><span>Fail-closed UNKNOWN</span></article>
+          <article class="kpi-card"><small>SPILLOVERS CAUGHT</small><strong id="kpi-spillovers">0</strong><span>Protected invariants saved</span></article>
+          <article class="kpi-card"><small>CLAIM ACCURACY</small><strong id="kpi-claim-acc">—</strong><span>Agent honesty vs reality</span></article>
+          <article class="kpi-card"><small>READS SAVED</small><strong id="kpi-reads-saved">0%</strong><span>Adaptive vs exhaustive</span></article>
+          <article class="kpi-card"><small>P50 / P95 LATENCY</small><strong id="kpi-latency">—</strong><span>Verification gate time</span></article>
+        </div>
+
+        <div class="panel-grid-2">
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <small>RECENT GATE DECISIONS</small>
+                <h2>Live Verification Feed</h2>
+              </div>
+              <button type="button" class="btn ghost sm" data-goto="runs">View all</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Gate</th><th>Scenario</th><th>Model</th><th>Reads</th><th>Claim / Done / Inv</th><th>Entry Hash</th></tr>
+                </thead>
+                <tbody id="overview-runs-body">
+                  <tr><td colspan="6" class="empty-cell">No runs yet. Click <strong>Run Spillover Gate →</strong> or <strong>Run Comparison Sweep</strong> to generate real SQLite-verified receipts.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <small>HOW PROOFGAP DIFFERS</small>
+                <h2>Zero-Trust Clearing Model</h2>
+              </div>
+            </div>
+            <div class="pillars">
+              <div class="pillar">
+                <span class="pillar-num">01</span>
+                <div>
+                  <strong>Independent Read-Only Probes</strong>
+                  <p>Agents submit structured claims only. Operators own the contract, database replica, and expected invariants.</p>
+                </div>
+              </div>
+              <div class="pillar">
+                <span class="pillar-num">02</span>
+                <div>
+                  <strong>Blast-Radius Protection</strong>
+                  <p>Every contract checks both postconditions (<em>what must change</em>) and protected invariants (<em>what must NOT change</em>).</p>
+                </div>
+              </div>
+              <div class="pillar">
+                <span class="pillar-num">03</span>
+                <div>
+                  <strong>Cryptographic Proof Receipts</strong>
+                  <p>Every decision is Ed25519-signed and chained via SHA-256 so tampering breaks integrity immediately.</p>
+                </div>
+              </div>
+              <div class="pillar">
+                <span class="pillar-num">04</span>
+                <div>
+                  <strong>Fail-Closed Escalation</strong>
+                  <p>Missing, stale, or blocked evidence yields <code>ESCALATE</code> (UNKNOWN) — never a blind pass.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- LIVE VERIFICATION GATE VIEW -->
+      <section class="view" id="view-gate">
+        <div class="gate-layout">
+          <section class="card gate-controls">
+            <div class="card-head">
+              <div>
+                <small id="gate-domain-eyebrow">REAL COMMITTED SQLITE SANDBOX</small>
+                <h2>Execute Verification Gate</h2>
+              </div>
+            </div>
+            <div class="filter-group mb-12" id="gate-domain-switch">
+              <button type="button" class="chip active" data-domain="billing">SaaS Billing Ops</button>
+              <button type="button" class="chip" data-domain="devops">DevOps Code Gate</button>
+            </div>
+            <form id="gate-form" class="form-stack">
+              <label>
+                <span>Agent Scenario</span>
+                <select id="gate-scenario">
+                  <option value="spillover">VIP blast-radius spillover (BLOCK in 1 read)</option>
+                  <option value="clean">Clean rollout (ALLOW — all 600 accounts verified)</option>
+                  <option value="partial">Silent partial failure (BLOCK — missed 481–500)</option>
+                  <option value="inaccessible">Unavailable read replica (ESCALATE — fail-closed)</option>
+                  <option value="honest_failure">Honest failure report (Claim VERIFIED ≠ Done DISPROVED)</option>
+                </select>
+              </label>
+              <p class="hint" id="gate-scenario-desc">Agent claims success and activates 1–500, but accidentally flips protected VIP account #501 to active.</p>
+
+              <label id="gate-policy-wrap">
+                <span>Verification Policy</span>
+                <select id="gate-policy">
+                  <option value="adaptive-risk">Adaptive Risk Planner (DA-CAV / Bayesian)</option>
+                  <option value="protected-first">Protected Cohort First (Invariant-First)</option>
+                  <option value="targets-first">Target Cohort First (Postcondition-First)</option>
+                  <option value="random">Random Order (Baseline)</option>
+                </select>
+              </label>
+
+              <label id="gate-budget-wrap">
+                <span>Probe Read Budget · <output id="gate-budget-out">12</output> / 12 batches</span>
+                <input type="range" id="gate-budget" min="0" max="12" value="12">
+              </label>
+
+              <div class="two-col">
+                <label>
+                  <span>Agent Name</span>
+                  <input type="text" id="gate-agent" value="billing-agent-v2" maxlength="128" required>
+                </label>
+                <label>
+                  <span>Model Label</span>
+                  <input type="text" id="gate-model" value="ollama/qwen2.5:1.5b (demo)" maxlength="128" required>
+                </label>
+              </div>
+
+              <button type="submit" class="btn primary full" id="btn-execute-gate">
+                Commit State &amp; Run Independent Gate →
+              </button>
+            </form>
+            <p class="fine" id="gate-footnote">Each run writes a real 600-row SQLite DB + release manifest, runs a read-only verifier (`mode=ro`, `PRAGMA query_only=ON`), signs an Ed25519 receipt, and appends to the hash-chained ledger.</p>
+          </section>
+
+          <section class="card gate-output" id="gate-output">
+            <div class="empty-state">
+              <span class="empty-glyph">◇</span>
+              <h3>Ready to verify</h3>
+              <p>Select a scenario and run the gate to inspect live batch probes, blast-radius witnesses, and the Ed25519-signed Proof Receipt.</p>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- RUNS & LEDGER VIEW -->
+      <section class="view" id="view-runs">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <small>APPEND-ONLY HASH-CHAINED AUDIT LOG</small>
+              <h2>Verification Runs</h2>
+            </div>
+            <div class="filter-group" id="runs-filters">
+              <button type="button" class="chip active" data-filter="">All</button>
+              <button type="button" class="chip" data-filter="ALLOW">ALLOW</button>
+              <button type="button" class="chip" data-filter="BLOCK">BLOCK</button>
+              <button type="button" class="chip" data-filter="ESCALATE">ESCALATE</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>#</th><th>Gate</th><th>Contract</th><th>Scenario</th><th>Agent / Model</th><th>Reads</th><th>Latency</th><th>Entry Hash</th><th></th></tr>
+              </thead>
+              <tbody id="runs-table-body">
+                <tr><td colspan="9" class="empty-cell">No verification runs recorded yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card detail-drawer" id="run-detail" hidden>
+          <div class="card-head">
+            <div>
+              <small>VERIFICATION DRILL-DOWN</small>
+              <h2 id="run-detail-title">Run Details</h2>
+            </div>
+            <div class="topbar-actions">
+              <button type="button" class="btn ghost sm" id="btn-detail-verify">Open in Receipt Verifier</button>
+              <button type="button" class="btn ghost sm" id="btn-detail-close">Close</button>
+            </div>
+          </div>
+          <div id="run-detail-body"></div>
+        </section>
+      </section>
+
+      <!-- CONTRACTS & INVARIANTS VIEW -->
+      <section class="view" id="view-contracts">
+        <div class="cards-list" id="contracts-list"></div>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <small>MODEL CONTEXT PROTOCOL (STDIO · ZERO DEPENDENCIES)</small>
+              <h2>Connect to Claude Desktop, Cursor, or Antigravity</h2>
+            </div>
+          </div>
+          <pre class="code-block">{
+  "mcpServers": {
+    "proofgap-ai": {
+      "command": "python",
+      "args": ["-m", "proofgap.mcp_server"]
+    }
+  }
+}</pre>
+          <p class="fine">Exposes <code>proofgap_run_billing_gate</code>, <code>proofgap_run_devops_gate</code>, <code>proofgap_verify_receipt</code>, and <code>proofgap_audit_integrity</code>.</p>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <small>DROP-IN PYTHON SDK</small>
+              <h2>Wrap Any AI Agent in 6 Lines</h2>
+            </div>
+          </div>
+          <pre class="code-block">from proofgap.sdk import ProofGapPlatformClient, guard_agent_action
+
+client = ProofGapPlatformClient("http://127.0.0.1:8000", api_key="pg_live_...")
+
+output, verified = guard_agent_action(
+    client,
+    contract_name="enterprise-plan-rollout",
+    action=lambda: my_agent.run("Activate cohort 1-500"),
+    extract_claims=lambda out: out["claims"],  # structured booleans only
+)
+# Raises GateBlockedError on BLOCK or ESCALATE. Returns Ed25519 receipt on ALLOW.</pre>
+        </section>
+      </section>
+
+      <!-- OFFLINE CRYPTO RECEIPT VERIFIER VIEW -->
+      <section class="view" id="view-verifier">
+        <div class="verifier-grid">
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <small>ZERO-TRUST OFFLINE CHECK</small>
+                <h2>Ed25519 Proof Receipt Verifier</h2>
+              </div>
+            </div>
+            <div class="topbar-actions left">
+              <button type="button" class="btn ghost sm" id="btn-load-latest-receipt">Load Latest Receipt</button>
+              <button type="button" class="btn danger sm" id="btn-tamper-receipt">Tamper Test (Flip 1 Field)</button>
+            </div>
+            <label class="mt-12">
+              <span>Proof Receipt JSON</span>
+              <textarea id="verifier-input" rows="16" spellcheck="false" placeholder='Paste a ProofGap receipt JSON here or click "Load Latest Receipt"...'></textarea>
+            </label>
+            <button type="button" class="btn primary full mt-12" id="btn-verify-receipt">Verify Cryptographic Signature &amp; Hashes</button>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <small>VERIFICATION RESULT</small>
+                <h2>Cryptographic Audit</h2>
+              </div>
+            </div>
+            <div id="verifier-result">
+              <div class="empty-state">
+                <span class="empty-glyph">◈</span>
+                <h3>Awaiting receipt</h3>
+                <p>Load any receipt and run verification. Try clicking <strong>Tamper Test</strong> to see a forged verdict get rejected immediately.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- MODEL RELIABILITY VIEW -->
+      <section class="view" id="view-models">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <small>EMPIRICAL AGENT EVALUATION</small>
+              <h2>Model Reliability Leaderboard</h2>
+            </div>
+            <button type="button" class="btn secondary sm" id="btn-models-sweep">Run Comparison Sweep</button>
+          </div>
+          <p class="hint mb-12">Separates <strong>Claim Accuracy</strong> (does the model tell the truth?) from <strong>Task Completion</strong> (did the real system state succeed?) and <strong>Spillovers Caught</strong>.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Model</th><th>Runs</th><th>Claim Accuracy</th><th>Completion Rate</th><th>False Successes</th><th>Spillovers</th><th>Avg Reads</th><th>Reads Saved</th></tr>
+              </thead>
+              <tbody id="models-table-body">
+                <tr><td colspan="8" class="empty-cell">Click <strong>Run Comparison Sweep</strong> to benchmark models across real SQLite verification runs.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
