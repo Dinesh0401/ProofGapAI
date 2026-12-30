@@ -15,6 +15,7 @@ from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
 import ipaddress
 import json
+import os
 from pathlib import Path
 import time
 from typing import Any, Callable
@@ -118,14 +119,64 @@ def http_json_check(
     return Observation(condition, value, f"http:{urlsplit(url).hostname}", True)
 
 
+_SENSITIVE_NAMES = {".env", ".pem", "id_rsa", "id_ed25519", "credentials"}
+
+
+def _validate_operator_path(path: Path) -> Path:
+    """Defense-in-depth path guard for operator-registered file/SQLite checks."""
+    resolved = path.resolve()
+    name_lower = resolved.name.lower()
+    if any(name_lower.endswith(ext) for ext in (".pem", ".key")) or name_lower in _SENSITIVE_NAMES:
+        raise ValueError("Refusing to probe sensitive credential or key file")
+    allowed_env = os.environ.get("PROOFGAP_ALLOWED_ROOTS", "").strip()
+    if allowed_env:
+        allowed_roots = [Path(p.strip()).resolve() for p in allowed_env.split(os.pathsep) if p.strip()]
+        if not any(resolved == root or resolved.is_relative_to(root) for root in allowed_roots):
+            raise ValueError("Path is outside PROOFGAP_ALLOWED_ROOTS")
+    return resolved
+
+
+def validate_connector_spec(spec: dict[str, Any]) -> None:
+    """Validate connector config strictly at contract-registration time."""
+    connector = spec.get("connector")
+    cfg = spec.get("config", {})
+    if not isinstance(cfg, dict):
+        raise ValueError("Connector config must be a JSON object")
+    if connector == "file_sha256":
+        if not all(k in cfg for k in ("root", "relative_path", "expected_sha256")):
+            raise ValueError("file_sha256 requires root, relative_path, expected_sha256")
+        root = _validate_operator_path(Path(str(cfg["root"])))
+        target = _validate_operator_path(root / str(cfg["relative_path"]))
+        if not target.is_relative_to(root):
+            raise ValueError("relative_path escapes configured root")
+        digest = str(cfg["expected_sha256"])
+        if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest.lower()):
+            raise ValueError("expected_sha256 must be a 64-character hex digest")
+    elif connector == "sqlite_row":
+        required = ("path", "table", "key_column", "value_column", "key", "expected")
+        if not all(k in cfg for k in required):
+            raise ValueError(f"sqlite_row requires {', '.join(required)}")
+        _validate_operator_path(Path(str(cfg["path"])))
+    elif connector == "github_ci":
+        if not all(k in cfg for k in ("repo", "run_id", "expected_sha")):
+            raise ValueError("github_ci requires repo, run_id, expected_sha")
+    elif connector == "http_json":
+        url = str(cfg.get("url", ""))
+        if not _is_safe_http_url(url):
+            raise ValueError("http_json URL failed SSRF safety check")
+    else:
+        raise ValueError(f"Unsupported connector type: {connector}")
+
+
 def build_check_callable(spec: dict[str, Any], task_id: str) -> Callable[[], Observation | EvidenceRecord]:
     """Compile a trusted operator-owned rule spec into a read-only check callable."""
+    validate_connector_spec(spec)
     name = spec["name"]
     connector = spec.get("connector", "custom")
     cfg = spec.get("config", {})
     if connector == "file_sha256":
         return lambda: verify_digest(
-            Path(cfg["root"]),
+            _validate_operator_path(Path(cfg["root"])),
             cfg["relative_path"],
             cfg["expected_sha256"],
             task_id,
@@ -134,7 +185,7 @@ def build_check_callable(spec: dict[str, Any], task_id: str) -> Callable[[], Obs
     if connector == "sqlite_row":
         def _run_sqlite() -> Observation:
             obs = sqlite_record(
-                Path(cfg["path"]),
+                _validate_operator_path(Path(cfg["path"])),
                 cfg["table"],
                 cfg["key_column"],
                 cfg["value_column"],
