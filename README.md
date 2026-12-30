@@ -1,19 +1,76 @@
 # ProofGap AI
 
-**Independent assurance for AI agent completion claims.**
+**Zero-trust verification gateway & blast-radius control plane for autonomous AI agents.**
 
-Final-year research project: *Counterexample-Guided Assurance of AI Agent Claims Under Partial Observability.* 
+When an AI agent says a task is done, that statement is **not proof**. Observability tools only record what the agent *said* it did — ProofGap AI independently verifies **durable external state**, protects **invariants (what must NOT change)**, enforces deterministic **`ALLOW` / `BLOCK` / `ESCALATE`** policy gates, and issues **Ed25519-signed, SHA-256 hash-chained Proof Receipts** verifiable offline.
 
-When an agent says a task is done, that statement is not proof. ProofGap AI inspects configured external evidence, reports whether the agent's claims match observed outcomes, and separately checks whether the required task conditions hold.
+> **100% Free & Open Source ($0 stack):** FastAPI + SQLite WAL + Ed25519 cryptography + zero-CDN Control Plane UI + Docker Compose + free Render deployment. No paid APIs, KMS, or cloud DB required.
 
-## Try the product on your laptop
-
-Python 3.12 is recommended. Run these commands in the repository root:
+## Launch the Control Plane in 30 seconds
 
 ```sh
 git clone https://github.com/Dinesh0401/ProofGapAI.git
 cd ProofGapAI
 python -m pip install -r requirements-api.txt
+python -m uvicorn proofgap.api:app --host 127.0.0.1 --port 8000
+```
+
+Open **http://127.0.0.1:8000/control** for the **Verification Control Plane**:
+- **Overview & Integrity Banner:** live `ALLOW` / `BLOCK` / `ESCALATE` metrics, false-successes caught, spillovers blocked, claim accuracy, reads saved, and live SHA-256 hash-chain status.
+- **Live Verification Gate:** runs a real committed 600-account SQLite billing DB + manifest file across 5 scenarios (`clean`, `spillover`, `partial`, `inaccessible`, `honest_failure`) with a visual **Blast-Radius Batch Heatmap**, counterexample witnesses, and Ed25519 Proof Receipts.
+- **Offline Receipt Verifier:** inspect any signed Proof Receipt and click **Tamper Test (Flip 1 Field)** to watch cryptographic verification reject forgery immediately.
+- **Contracts & Invariants + Model Reliability:** immutable versioned contracts and per-model honesty vs. task completion leaderboard.
+
+Or run the CLI live showcase directly (no server needed):
+
+```sh
+python -m scripts.live_agent_showcase
+python -m scripts.live_agent_showcase --compare
+```
+
+Or run with Docker Compose:
+
+```sh
+docker compose up --build
+```
+
+### Wrap any AI agent in 6 lines (Python SDK)
+
+```python
+from proofgap.sdk import ProofGapPlatformClient, guard_agent_action
+
+client = ProofGapPlatformClient("http://127.0.0.1:8000", api_key="pg_live_...")
+output, verified = guard_agent_action(
+    client,
+    contract_name="enterprise-plan-rollout",
+    action=lambda: my_agent.run("Activate cohort 1-500"),
+    extract_claims=lambda out: out["claims"],  # structured booleans only
+)
+# Raises GateBlockedError on BLOCK or ESCALATE. Returns Ed25519 receipt on ALLOW.
+```
+
+Key production endpoints (`/v1/*`):
+- `GET /v1/keys/public` — active Ed25519 public key for offline receipt verification
+- `POST /v1/receipts/verify` — stateless cryptographic verification of any Proof Receipt
+- `POST /v1/projects`, `POST /v1/projects/{id}/keys` — multi-tenant workspaces & SHA-256 hashed scoped API keys (`admin` / `agent` / `auditor`)
+- `GET|POST /v1/contracts` — immutable versioned contracts (postconditions + protected invariants)
+- `POST /v1/verifications` — execute policy gate (`ALLOW` / `BLOCK` / `ESCALATE`) with replay protection and signed receipt
+- `GET /v1/audit/integrity` & `GET /v1/audit/export` — verify or export the hash-chained audit ledger
+- `GET|POST /v1/webhooks` — register gate event webhooks
+
+The original **Classic Assurance Studio** remains available at **http://127.0.0.1:8000/** for research demos and connected single-task verification.
+
+---
+
+### Research origin
+
+*Counterexample-Guided Assurance of AI Agent Claims Under Partial Observability.*
+
+## Try the classic scripted showcase
+
+Python 3.12 is recommended. Run these commands in the repository root:
+
+```sh
 python -m scripts.showcase --scenario partial
 ```
 
