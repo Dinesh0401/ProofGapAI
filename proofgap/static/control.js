@@ -70,6 +70,9 @@
     const [eyebrow, title] = VIEW_META[view] || VIEW_META.overview;
     $("#page-eyebrow").textContent = eyebrow;
     $("#page-title").textContent = title;
+    if (view === "models" && !state.curveLoaded) {
+      loadBudgetCurve().catch(() => {});
+    }
   }
 
   function badge(label, extra = "") {
@@ -329,9 +332,89 @@
     await loadRunsTable(state.activeFilter);
   }
 
+  function renderChainStrip(runs) {
+    const strip = $("#chain-strip");
+    if (!strip) return;
+    if (!runs.length) {
+      strip.innerHTML = `<span class="hint">Run a verification gate to see live linked SHA-256 blocks.</span>`;
+      return;
+    }
+    const ordered = [...runs].sort((a, b) => a.seq - b.seq).slice(-8);
+    const blocks = [`<div class="chain-block genesis"><strong>GENESIS</strong><code>00000000…000000</code></div>`];
+    ordered.forEach((r) => {
+      blocks.push(`<span class="chain-arrow" aria-hidden="true">→</span>`);
+      blocks.push(`
+        <button type="button" class="chain-block ${esc(r.gate_action)}" data-chain-id="${esc(r.id)}">
+          <strong>#${r.seq} · ${esc(r.gate_action)}</strong>
+          <code>prev ${esc(r.prev_hash.slice(0, 8))}…</code>
+          <code>hash ${esc(r.entry_hash.slice(0, 8))}…</code>
+        </button>
+      `);
+    });
+    strip.innerHTML = blocks.join("");
+    strip.querySelectorAll("[data-chain-id]").forEach((btn) => {
+      btn.addEventListener("click", () => openRunDetail(btn.dataset.chainId));
+    });
+  }
+
+  async function loadBudgetCurve() {
+    const wrap = $("#roi-curve-wrap");
+    if (!wrap) return;
+    wrap.innerHTML = `<span class="hint">Running 7×7×4 real SQLite snapshot evaluations…</span>`;
+    const data = await api("/v1/analytics/budget-curve");
+    state.curveLoaded = true;
+    const W = 720, H = 230, padL = 44, padR = 20, padT = 18, padB = 34;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const budgets = data.budgets;
+    const maxB = budgets[budgets.length - 1] || 12;
+    const xOf = (b) => padL + (b / maxB) * plotW;
+    const yOf = (pct) => padT + plotH - (pct / 100) * plotH;
+
+    const palette = {
+      "adaptive-risk": ["#a78bfa", "Adaptive Risk (ProofGap)"],
+      "protected-first": ["#34d399", "Protected-First"],
+      "targets-first": ["#fbbf24", "Targets-First"],
+      "random": ["#94a3b8", "Random Order"],
+    };
+
+    const gridLines = [0, 25, 50, 75, 100].map((v) => `
+      <line x1="${padL}" y1="${yOf(v)}" x2="${W - padR}" y2="${yOf(v)}" stroke="#262636" stroke-dasharray="3 3" />
+      <text x="${padL - 8}" y="${yOf(v) + 4}" text-anchor="end" fill="#9898b0" font-size="10" font-family="ui-monospace,monospace">${v}%</text>
+    `).join("");
+
+    const xTicks = budgets.map((b) => `
+      <text x="${xOf(b)}" y="${H - 10}" text-anchor="middle" fill="#9898b0" font-size="10" font-family="ui-monospace,monospace">${b}</text>
+    `).join("");
+
+    const lines = data.policies.map((p) => {
+      const [color] = palette[p] || ["#fff", p];
+      const pts = data.series[p];
+      const path = pts.map((pt, i) => `${i === 0 ? "M" : "L"}${xOf(pt.budget).toFixed(1)},${yOf(pt.catch_rate_pct).toFixed(1)}`).join(" ");
+      const dots = pts.map((pt) => `<circle cx="${xOf(pt.budget).toFixed(1)}" cy="${yOf(pt.catch_rate_pct).toFixed(1)}" r="3.2" fill="${color}" />`).join("");
+      return `<path d="${path}" fill="none" stroke="${color}" stroke-width="${p === "adaptive-risk" ? 2.8 : 1.8}" opacity="${p === "adaptive-risk" ? 1 : 0.8}" />${dots}`;
+    }).join("");
+
+    const legend = data.policies.map((p) => {
+      const [color, label] = palette[p] || ["#fff", p];
+      return `<span><i class="legend-dot" style="background:${color}"></i>${esc(label)}</span>`;
+    }).join("");
+
+    wrap.innerHTML = `
+      <svg class="curve-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cost versus failure catch rate curve">
+        ${gridLines}
+        ${xTicks}
+        <text x="${padL + plotW / 2}" y="${H}" text-anchor="middle" fill="#6f6f86" font-size="9" font-family="ui-monospace,monospace">READ BUDGET (BATCHES OF 50 ACCOUNTS)</text>
+        ${lines}
+      </svg>
+      <div class="curve-legend">${legend}</div>
+      <p class="fine" style="margin-top:8px">${esc(data.note)}</p>
+    `;
+  }
+
   async function loadRunsTable(filter = "") {
     const qs = filter ? `?gate_action=${encodeURIComponent(filter)}&limit=100` : "?limit=100";
     const data = await api(`/v1/runs${qs}`);
+    renderChainStrip(data.runs);
     const tbody = $("#runs-table-body");
     if (!data.runs.length) {
       tbody.innerHTML = `<tr><td colspan="9" class="empty-cell">No runs match this filter.</td></tr>`;
@@ -510,6 +593,7 @@
     }
     $("#btn-run-sweep").addEventListener("click", (e) => triggerSweep(e.currentTarget));
     $("#btn-models-sweep").addEventListener("click", (e) => triggerSweep(e.currentTarget));
+    $("#btn-load-curve")?.addEventListener("click", () => loadBudgetCurve().catch((err) => showToast(err.message)));
 
     $("#btn-recheck-integrity").addEventListener("click", async () => {
       const integrity = await api("/v1/audit/integrity");
