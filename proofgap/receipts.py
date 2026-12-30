@@ -79,6 +79,13 @@ class ReceiptSigner:
             format=serialization.PublicFormat.SubjectPublicKeyInfo,
         ).decode("ascii")
 
+    def private_key_pem(self) -> str:
+        return self._private_key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption(),
+        ).decode("ascii")
+
     @classmethod
     def generate(cls) -> ReceiptSigner:
         return cls(Ed25519PrivateKey.generate())

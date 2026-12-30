@@ -6,6 +6,7 @@ verification record appends atomically to an Ed25519-signed SHA-256 hash chain.
 """
 from __future__ import annotations
 
+import base64
 from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 import hashlib
@@ -16,6 +17,8 @@ import secrets
 import sqlite3
 from typing import Any
 import uuid
+
+from cryptography.fernet import Fernet, InvalidToken
 
 from proofgap.receipts import (
     GENESIS_HASH,
@@ -120,15 +123,33 @@ CREATE TABLE IF NOT EXISTS webhooks (
     url TEXT NOT NULL,
     events_json TEXT NOT NULL,
     secret_hash TEXT NOT NULL,
+    secret_enc TEXT NOT NULL DEFAULT '',
     enabled INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL,
     FOREIGN KEY (project_id) REFERENCES projects(id)
+);
+
+CREATE TABLE IF NOT EXISTS webhook_deliveries (
+    id TEXT PRIMARY KEY,
+    webhook_id TEXT NOT NULL,
+    project_id TEXT NOT NULL,
+    verification_id TEXT NOT NULL,
+    event TEXT NOT NULL,
+    delivered INTEGER NOT NULL,
+    status_code INTEGER,
+    error TEXT,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (webhook_id) REFERENCES webhooks(id),
+    FOREIGN KEY (project_id) REFERENCES projects(id),
+    FOREIGN KEY (verification_id) REFERENCES verifications(id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_verifications_project_seq
     ON verifications(project_id, seq DESC);
 CREATE INDEX IF NOT EXISTS idx_contracts_project_name
     ON contracts(project_id, name, version DESC);
+CREATE INDEX IF NOT EXISTS idx_webhook_deliveries_project
+    ON webhook_deliveries(project_id, created_at DESC);
 """
 
 
@@ -153,6 +174,12 @@ class PlatformStore:
         self.signer = signer or ReceiptSigner.load_or_create(
             self.db_path.with_suffix(".ed25519.pem")
         )
+        # Derive a deterministic symmetric Fernet key from the operator key material
+        # so webhook HMAC secrets are encrypted at rest (never plaintext in SQLite).
+        import os
+        seed = (os.environ.get("PROOFGAP_WEBHOOK_KEY") or self.signer.private_key_pem()).encode("utf-8")
+        fernet_key = base64.urlsafe_b64encode(hashlib.sha256(seed).digest())
+        self._cipher = Fernet(fernet_key)
         self._init_schema()
 
     @contextmanager
@@ -167,6 +194,10 @@ class PlatformStore:
     def _init_schema(self) -> None:
         with self._connect() as conn:
             conn.executescript(SCHEMA_SQL)
+            # Safe migration for pre-existing local databases created before secret_enc.
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(webhooks)").fetchall()}
+            if "secret_enc" not in cols:
+                conn.execute("ALTER TABLE webhooks ADD COLUMN secret_enc TEXT NOT NULL DEFAULT ''")
 
     # ---------- Projects & API Keys ----------
 
@@ -745,18 +776,27 @@ class PlatformStore:
             "leaderboard": leaderboard,
         }
 
-    # ---------- Webhooks ----------
+    # ---------- Webhooks & Delivery Audit ----------
 
     def create_webhook(
         self, project_id: str, url: str, events: list[str], secret: str
     ) -> dict[str, Any]:
         webhook_id = f"wh_{uuid.uuid4().hex[:12]}"
         created_at = _utc_now()
+        secret_enc = self._cipher.encrypt(secret.encode("utf-8")).decode("ascii")
         with self._connect() as conn:
             conn.execute(
-                """INSERT INTO webhooks (id, project_id, url, events_json, secret_hash, enabled, created_at)
-                   VALUES (?, ?, ?, ?, ?, 1, ?)""",
-                (webhook_id, project_id, url, json.dumps(events), hash_api_key(secret), created_at),
+                """INSERT INTO webhooks (id, project_id, url, events_json, secret_hash, secret_enc, enabled, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, 1, ?)""",
+                (
+                    webhook_id,
+                    project_id,
+                    url,
+                    json.dumps(events),
+                    hash_api_key(secret),
+                    secret_enc,
+                    created_at,
+                ),
             )
         return {
             "id": webhook_id,
@@ -781,6 +821,89 @@ class PlatformStore:
                 "url": r["url"],
                 "events": json.loads(r["events_json"]),
                 "enabled": bool(r["enabled"]),
+                "created_at": r["created_at"],
+            }
+            for r in rows
+        ]
+
+    def get_dispatchable_webhooks(self, project_id: str, event: str) -> list[dict[str, Any]]:
+        """Return enabled webhooks subscribed to `event` with decrypted signing secret."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                """SELECT id, project_id, url, events_json, secret_enc
+                   FROM webhooks WHERE project_id = ? AND enabled = 1""",
+                (project_id,),
+            ).fetchall()
+        targets: list[dict[str, Any]] = []
+        for r in rows:
+            events = json.loads(r["events_json"])
+            if event not in events or not r["secret_enc"]:
+                continue
+            try:
+                secret = self._cipher.decrypt(r["secret_enc"].encode("ascii")).decode("utf-8")
+            except (InvalidToken, ValueError):
+                continue
+            targets.append({"id": r["id"], "url": r["url"], "secret": secret})
+        return targets
+
+    def record_webhook_delivery(
+        self,
+        *,
+        webhook_id: str,
+        project_id: str,
+        verification_id: str,
+        event: str,
+        delivered: bool,
+        status_code: int | None,
+        error: str | None,
+    ) -> dict[str, Any]:
+        delivery_id = f"whd_{uuid.uuid4().hex[:12]}"
+        created_at = _utc_now()
+        with self._connect() as conn:
+            conn.execute(
+                """INSERT INTO webhook_deliveries
+                   (id, webhook_id, project_id, verification_id, event, delivered, status_code, error, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    delivery_id,
+                    webhook_id,
+                    project_id,
+                    verification_id,
+                    event,
+                    int(delivered),
+                    status_code,
+                    error,
+                    created_at,
+                ),
+            )
+        return {
+            "id": delivery_id,
+            "webhook_id": webhook_id,
+            "verification_id": verification_id,
+            "event": event,
+            "delivered": delivered,
+            "status_code": status_code,
+            "error": error,
+            "created_at": created_at,
+        }
+
+    def list_webhook_deliveries(self, project_id: str, *, limit: int = 50) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                """SELECT * FROM webhook_deliveries
+                   WHERE project_id = ? ORDER BY created_at DESC LIMIT ?""",
+                (project_id, max(1, min(limit, 200))),
+            ).fetchall()
+        return [
+            {
+                "id": r["id"],
+                "webhook_id": r["webhook_id"],
+                "project_id": r["project_id"],
+                "verification_id": r["verification_id"],
+                "event": r["event"],
+                "delivered": bool(r["delivered"]),
+                "status_code": r["status_code"],
+                "error": r["error"],
                 "created_at": r["created_at"],
             }
             for r in rows
