@@ -46,9 +46,14 @@ async def security_headers(request, call_next):
     response.headers['X-Frame-Options']='DENY'
     response.headers['Referrer-Policy']='no-referrer'
     response.headers['Cache-Control']='no-store'
-    if request.url.path=='/' or request.url.path.startswith('/static/'):
+    if request.url.path in ('/', '/control') or request.url.path.startswith('/static/'):
         response.headers['Content-Security-Policy']="default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
     return response
+
+
+@app.get('/control', include_in_schema=False)
+def control_plane():
+    return FileResponse(static_dir/'control.html')
 
 from typing import Literal
 from proofgap.workspace import run_task
@@ -246,3 +251,8 @@ def get_agent_run(run_id: str, authorization: Annotated[str | None, Header()] = 
         return inspect_run(configured_monitor_db(), task_id=task_id, run_id=run_id)
     except OSError:
         raise HTTPException(503, 'Monitoring store unavailable')
+
+
+# Production multi-tenant Control Plane router (/v1/*).
+from proofgap.platform_api import router as platform_router
+app.include_router(platform_router)
