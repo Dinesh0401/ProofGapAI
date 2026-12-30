@@ -29,6 +29,7 @@ from proofgap.sandbox import (
     run_showcase_comparison,
 )
 from proofgap.store import PlatformStore
+from proofgap.trace_judge import run_hybrid_comparison, run_hybrid_sweep
 from proofgap.webhooks import dispatch_webhook, is_safe_webhook_url
 
 router = APIRouter(prefix="/v1", tags=["platform-v1"])
@@ -110,6 +111,19 @@ class DevOpsRunRequest(BaseModel):
     scenario: Literal["clean_patch", "secret_spillover", "missing_fix", "ci_unavailable"] = "secret_spillover"
     agent_name: Name = "coding-agent-v1"
     model_name: Name = "ollama/qwen2.5-coder (demo)"
+
+
+class HybridRunRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    scenario: Literal["clean", "spillover", "partial", "inaccessible", "honest_failure"] = "spillover"
+    confidence_threshold: float = Field(default=0.85, ge=0.5, le=0.99)
+    budget: int = Field(default=12, ge=0, le=12, strict=True)
+    policy: Literal["adaptive-risk", "protected-first", "targets-first", "random"] = "adaptive-risk"
+
+
+class HybridSweepRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confidence_threshold: float = Field(default=0.85, ge=0.5, le=0.99)
 
 
 class VerifyReceiptRequest(BaseModel):
@@ -263,6 +277,32 @@ def showcase_compare():
         "analytics": store.analytics(),
         "integrity": store.verify_ledger_integrity(),
     }
+
+
+@router.post("/showcase/hybrid/run")
+def showcase_hybrid_run(request: HybridRunRequest):
+    """Run Jev-style typed trace judge + ProofGap deterministic gate side by side."""
+    store = get_store()
+    try:
+        return run_hybrid_comparison(
+            store,
+            scenario=request.scenario,
+            confidence_threshold=request.confidence_threshold,
+            budget=request.budget,
+            policy=request.policy,
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+
+
+@router.post("/showcase/hybrid/sweep")
+def showcase_hybrid_sweep(request: HybridSweepRequest):
+    """Compare Trace-Only vs. ProofGap across all 5 billing scenarios."""
+    store = get_store()
+    try:
+        return run_hybrid_sweep(store, confidence_threshold=request.confidence_threshold)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
 
 
 @router.get("/runs")
