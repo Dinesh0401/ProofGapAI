@@ -26,6 +26,7 @@
   const VIEW_META = {
     overview: ["WORKSPACE · SAAS BILLING OPS", "Verification Control Plane"],
     gate: ["LIVE SANDBOX · REAL SQLITE", "Verification Gate"],
+    hybrid: ["DUAL-LAYER · TRACE + STATE PROOF", "Jev + ProofGap Hybrid Gate"],
     runs: ["AUDIT LEDGER · SHA-256 CHAIN", "Runs & Proof Receipts"],
     contracts: ["IMMUTABLE VERSIONED POLICIES", "Contracts & Invariants"],
     verifier: ["OFFLINE CRYPTOGRAPHY · ED25519", "Receipt Verifier"],
@@ -659,6 +660,92 @@
     });
 
     $("#btn-verify-receipt").addEventListener("click", verifyReceiptInput);
+
+    $("#hybrid-threshold")?.addEventListener("input", (e) => {
+      $("#hybrid-thresh-out").textContent = `${e.target.value}%`;
+    });
+
+    $("#btn-hybrid-run")?.addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      try {
+        const scenario = $("#hybrid-scenario").value;
+        const threshold = Number($("#hybrid-threshold").value) / 100;
+        const res = await api("/v1/showcase/hybrid/run", {
+          method: "POST",
+          body: JSON.stringify({ scenario, confidence_threshold: threshold }),
+        });
+        const tj = res.trace_judge;
+        const pg = res.proofgap;
+        const fu = res.fusion;
+        const tBadge = tj.verdict === "PASS" ? "ALLOW" : tj.verdict === "FAIL" ? "BLOCK" : "ESCALATE";
+        $("#hybrid-arena").innerHTML = `
+          <div class="fusion-banner ${fu.trace_fooled ? "fooled" : ""}">
+            <strong>${fu.trace_fooled ? "⚠ TRACE JUDGE FOOLED — PROOFGAP SAVED THE DAY!" : esc(fu.outcome_label.replaceAll("_", " "))}</strong>
+            <p class="hint" style="margin-top:4px;color:var(--ink)">${esc(fu.explanation)}</p>
+          </div>
+          <div class="hybrid-grid">
+            <article class="layer-card ${fu.trace_fooled ? "fooled" : ""}">
+              <small>LAYER 1 · JEV-STYLE TRACE JUDGE (LOGS ONLY · NOT PROOF)</small>
+              <span class="badge ${tBadge}">${esc(tj.verdict)}</span>
+              <span class="badge neutral mono" style="margin-left:6px">${esc(tj.routing)}</span>
+              <h3>${(tj.probability_ok * 100).toFixed(1)}% P(ok) · ${(tj.confidence * 100).toFixed(1)}% conf</h3>
+              <div class="prob-bar"><i style="width:${(tj.probability_ok * 100).toFixed(1)}%"></i></div>
+              <p class="hint">Threshold ${(tj.confidence_threshold * 100).toFixed(0)}% · ${tj.latency_ms} ms · telemetry_is_proof=<strong>false</strong></p>
+              <pre class="code-block mt-12">${esc(JSON.stringify(tj.trace, null, 2))}</pre>
+            </article>
+            <article class="layer-card saved">
+              <small>LAYER 2 · PROOFGAP DETERMINISTIC GATE (REAL SQLITE STATE)</small>
+              ${badge(pg.gate_action)}
+              <span class="badge neutral mono" style="margin-left:6px">${esc(pg.gate_reason)}</span>
+              <h3>Reads: ${pg.checks_attempted}/${pg.exhaustive_cost} · ${pg.duration_ms} ms</h3>
+              <p class="hint">${esc(pg.summary)}</p>
+              <div class="sub-grid mt-12">
+                <div class="sub-card"><small>CLAIM</small>${badge(pg.claim_decision)}</div>
+                <div class="sub-card"><small>DONE</small>${badge(pg.completion_decision)}</div>
+                <div class="sub-card"><small>INVARIANT</small>${badge(pg.invariant_decision)}</div>
+              </div>
+              <p class="fine mono">Ed25519 receipt: ${esc(pg.id)} (${esc(pg.receipt.key_id)})</p>
+            </article>
+          </div>
+        `;
+        await refreshOverview();
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $("#btn-hybrid-sweep")?.addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      try {
+        const threshold = Number($("#hybrid-threshold").value) / 100;
+        const res = await api("/v1/showcase/hybrid/sweep", {
+          method: "POST",
+          body: JSON.stringify({ confidence_threshold: threshold }),
+        });
+        $("#hybrid-sweep-card").hidden = false;
+        $("#hybrid-sweep-title").textContent = res.summary;
+        $("#hybrid-sweep-body").innerHTML = res.rows.map((r) => `
+          <tr>
+            <td><strong>${esc(r.label)}</strong></td>
+            <td><span class="badge ${r.trace_verdict === "PASS" ? "ALLOW" : r.trace_verdict === "FAIL" ? "BLOCK" : "ESCALATE"}">${esc(r.trace_verdict)}</span></td>
+            <td class="mono">${(r.trace_probability_ok * 100).toFixed(1)}% / ${(r.trace_confidence * 100).toFixed(1)}%</td>
+            <td class="mono">${esc(r.trace_routing)}</td>
+            <td>${badge(r.proofgap_gate)}</td>
+            <td class="mono">${esc(r.proofgap_reads)}</td>
+            <td>${r.trace_fooled ? `<span class="badge BLOCK">FOOLED → SAVED</span>` : `<span class="badge neutral">${esc(r.outcome_label)}</span>`}</td>
+          </tr>
+        `).join("");
+        await refreshOverview();
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
   }
 
   document.addEventListener("DOMContentLoaded", () => {
